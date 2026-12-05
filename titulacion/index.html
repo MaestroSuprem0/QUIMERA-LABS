@@ -6,7 +6,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Fredoka:wght@500;600&display=swap">
 <style>
 /* Layout: banco de laboratorio a pantalla completa (escena 3D) + cuaderno de práctica a la derecha; en móvil se apilan. */
 :root{
@@ -130,6 +130,37 @@ details.ph summary{cursor:pointer;font-size:13.5px;color:var(--muted)}
 details.ph .v{font:500 22px var(--f-mono)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn:disabled:hover{background:transparent;color:var(--ink)}
+.mol{position:absolute;top:16px;left:max(16px,env(safe-area-inset-left,0px));width:324px;max-height:calc(100% - 32px);overflow:auto;background:var(--surface);
+  border:1.5px solid var(--ink);border-radius:12px;box-shadow:6px 6px 0 var(--line);padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;z-index:3}
+.mol-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.mol-h b{display:block;font:800 19px/1.1 var(--f-display);font-stretch:80%;letter-spacing:.04em;text-transform:uppercase}
+.mol-k{font:500 10.5px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.mol .x{width:30px;height:30px;border:0;background:transparent;color:var(--ink);cursor:pointer;font-size:18px;border-radius:6px}
+.mol .x:focus-visible{outline:2px solid var(--accent)}
+#molc{width:100%;max-width:300px;aspect-ratio:1;align-self:center;display:block}
+.mol-eq{font:500 13px/1 var(--f-mono);text-align:center;letter-spacing:.02em}
+.ice{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ice th,.ice td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}
+.ice th:first-child,.ice td:first-child{text-align:left;color:var(--muted)}
+.ice th{font:600 11px/1.2 var(--f-mono);letter-spacing:.04em}
+.ice td{font-family:var(--f-mono)}
+.ice tr.q td{font-weight:500;border-top:1.5px solid var(--ink);border-bottom:0}
+.ice th.lim{color:var(--accent)}
+.ice th.lim::after{content:" · limitante";font-weight:400}
+.mol-lim{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mol-lim span{font-size:12px;color:var(--muted);border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;display:flex;flex-direction:column;gap:2px}
+.mol-lim b{font:700 14px/1.15 var(--f-display);font-stretch:85%;color:var(--ink)}
+.mol-lim span:last-child{border-color:var(--accent)}
+.mol-lim span:last-child b{color:var(--accent)}
+.mol-y{display:flex;flex-direction:column;gap:6px;background:var(--accent-soft);border-radius:8px;padding:10px 11px}
+.yrow{display:flex;justify-content:space-between;gap:10px;font-size:12.5px}
+.yrow b{font:500 13px var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ybar{height:8px;border-radius:4px;background:var(--surface);border:1px solid var(--ink);overflow:hidden}
+.ybar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.mol-note{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
+.mol-leg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--muted)}
+.mol-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
+@media (max-width:860px){ .mol{width:248px;padding:10px} .mol .ice,.mol-note{font-size:11.5px} }
 .reading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border:1.5px solid var(--ink);border-radius:9px;padding:12px 14px}
 .reading .v{font:500 30px/1 var(--f-mono);font-variant-numeric:tabular-nums}
 .reading .u{font:500 13px var(--f-mono);color:var(--muted)}
@@ -179,6 +210,25 @@ details.ph .v{font:500 22px var(--f-mono)}
       </div>
       <div class="hint" id="hint">Arrastra para girar · rueda para zoom<br>clic derecho para desplazar</div>
       <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+      <div class="mol" id="mol" hidden>
+        <div class="mol-h"><div><span class="mol-k">Dentro del matraz</span><b>Vista molecular</b></div><button class="x" id="molClose" aria-label="Cerrar la vista molecular">×</button></div>
+        <canvas id="molc" role="img" aria-label="Partículas dentro del matraz: H⁺, Cl⁻, Na⁺, OH⁻ y agua"></canvas>
+        <div class="mol-leg"><span><i style="background:#e9e7e3"></i>H⁺</span><span><i style="background:#17a35c"></i>Cl⁻</span><span><i style="background:#7b3fc4"></i>Na⁺</span><span><i style="background:#c0262f"></i>OH⁻</span><span><i style="background:#c0262f;opacity:.35"></i>H₂O</span></div>
+        <div class="mol-eq">HCl + NaOH → NaCl + H₂O</div>
+        <table class="ice"><thead><tr><th>mmol</th><th id="cA">HCl</th><th id="cB">NaOH</th><th>NaCl</th></tr></thead><tbody>
+          <tr><td>Agregado</td><td id="iA"></td><td id="iB"></td><td>0,000</td></tr>
+          <tr><td>Reacciona</td><td id="rA"></td><td id="rB"></td><td id="rC"></td></tr>
+          <tr class="q"><td>Queda</td><td id="qA"></td><td id="qB"></td><td id="qC"></td></tr></tbody></table>
+        <div class="mol-lim"><span>Reactivo limitante <b id="mLim">—</b></span><span>En exceso <b id="mExc">—</b></span></div>
+        <div class="mol-y">
+          <div class="yrow"><span>NaCl formado</span><b id="yNaCl"></b></div>
+          <div class="yrow"><span>Máximo con este HCl</span><b id="yMax"></b></div>
+          <div class="ybar" aria-hidden="true"><i id="yBar"></i></div>
+          <div class="yrow"><span>Avance hacia la equivalencia</span><b id="yAv"></b></div>
+          <div class="yrow"><span>Rendimiento (formado ÷ teórico según el limitante)</span><b id="yRend"></b></div>
+        </div>
+        <p class="mol-note">Lo que brilla en rosa está en exceso. La neutralización es completa: cada OH⁻ reacciona mientras quede H⁺, por eso el rendimiento es ~100 %. Na⁺ y Cl⁻ no reaccionan: el NaCl queda disuelto como iones. Cada esfera ≈ 0,025 mmol.</p>
+      </div>
       <div class="toolbar" role="toolbar" aria-label="Vista">
         <button class="tool" id="tRotL" title="Girar a la izquierda" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg></button>
         <button class="tool" id="tRotR" title="Girar a la derecha" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v4h-4"/></svg></button>
@@ -565,8 +615,8 @@ const MODES = {
   /* ---------- 3. OPERAR: máquina de estados sin cálculos ---------- */
   operar: {
     view(){ return { target:new V3(0,19,0), zoom:2.1, theta:Math.PI/4 }; },
-    enter(){ overlay.hidden = true; assembleAll(true); $('#hint').innerHTML = 'Toca la llave o el agitador<br>en el modelo o usa el panel'; renderOperatePanel(); flyTo(this.view()); },
-    exit(){ op.llave = 0; op.on = false; drops.forEach(d=>d.mesh.visible=false); drops.length = 0; },
+    enter(){ overlay.hidden = true; assembleAll(true); $('#hint').innerHTML = 'Toca la llave o el agitador<br>en el modelo o usa el panel'; $('#mol').hidden = !mol.on; mol.built = false; renderOperatePanel(); flyTo(this.view()); },
+    exit(){ op.llave = 0; op.on = false; drops.forEach(d=>d.mesh.visible=false); drops.length = 0; $('#mol').hidden = true; },
     click(hit){ if (!hit) return; const p = hit.object.userData;
       if (p.sub === 'llave'){ setLlave((op.llave+1)%3); }
       else if (p.part === 'agitador'){ op.on = !op.on; renderOperatePanel(); } },
@@ -686,6 +736,7 @@ function newSample(){
     on:false, speed:1, llave:0, flash:0, dropT:0 });
   drops.forEach(d => d.mesh.visible = false); drops.length = 0;
   flask.level = 4.2; rebuildFlask(); syncBuret(op.lectura);
+  if (typeof mol !== 'undefined') mol.built = false;
 }
 function resetOperate(){ newSample(); renderOperatePanel(); }
 function setLlave(v){
@@ -729,6 +780,9 @@ function resultsHTML(){
       <tr><td>Final</td><td class="n">${fmt(op.vfUser)} mL</td><td class="n">${fmt(vfReal)} mL</td><td class="${gf[0]}">${gf[1]}</td></tr>
     </tbody></table></div>
     ${tipLectura}${fin}
+    <p class="note">${exceso > 0.001 ? `Al cerrar la llave, el reactivo limitante era el HCl: sobraron ${fmt(exceso*QM.Cb,3)} mmol de NaOH en exceso.`
+      : exceso < -0.001 ? `Al cerrar la llave, el reactivo limitante era el NaOH: quedaban ${fmt(-exceso*QM.Cb,3)} mmol de HCl sin reaccionar.`
+      : 'Cerraste justo en la equivalencia: ningún reactivo quedó en exceso.'}</p>
     <div class="block"><h4>Cálculo con tus lecturas</h4>
       <div class="calc">V<sub>NaOH</sub> = ${fmt(op.vfUser)} − ${fmt(op.viUser)} = ${fmt(V)} mL<br>
       C<sub>HCl</sub> = C<sub>NaOH</sub> · V<sub>NaOH</sub> / V<sub>HCl</sub><br>
@@ -755,6 +809,7 @@ function renderOperatePanel(){
       <div class="seg" role="group" aria-label="Velocidad">${['Lenta','Media','Rápida'].map((t,i)=>`<button data-sp="${i+1}" aria-pressed="${op.speed===i+1}" ${op.on?'':'disabled'}>${t}</button>`).join('')}</div>
       <div class="seg" role="group" aria-label="Llave">${['Llave cerrada','Gota a gota','Abierta'].map((t,i)=>`<button data-ll="${i}" aria-pressed="${op.llave===i}" ${op.done?'disabled':''}>${t}</button>`).join('')}</div></div>
     <div class="swatch"><i id="sw"></i><div><h4>Color en el matraz</h4><span id="swt">${colorName(c, op.flash)}</span></div></div>
+    <button class="btn" id="molBtn" aria-pressed="${mol.on}">${mol.on ? 'Ocultar la vista molecular' : 'Ver la vista molecular'}</button>
     <div class="state ${kind}" id="st">${msg}</div>
     <div class="ctl"><h4>3 · Lectura final</h4>
       <div class="rin-row"><input class="rin" id="vf" inputmode="decimal" placeholder="0,00" aria-label="Lectura final en mL" value="${op.vfUser !== null ? fmt(op.vfUser) : ''}" ${canFinal ? '' : 'disabled'}>
@@ -764,6 +819,7 @@ function renderOperatePanel(){
     <details class="ph"><summary>Ver el pH calculado (como un pH-metro)</summary><div><span class="v" id="ph">${fmt(c.pH)}</span></div></details>
     <button class="btn" id="opReset">Nueva muestra</button>`;
   $('#look').onclick = lookAtMeniscus;
+  $('#molBtn').onclick = () => setMol(!mol.on);
   const regVi = $('#regVi'); if (regVi) regVi.onclick = () => {
     const v = parseMl($('#vi').value); if (v === null || v < 0 || v > 50){ toast('Escribe una lectura entre 0 y 50 mL, por ejemplo 0,45.', 'warn'); return; }
     op.viUser = v; renderOperatePanel(); flyTo(MODES.operar.view()); };
@@ -805,6 +861,7 @@ function updateOperate(dt){
   if (k < 0.5) tmpC.copy(CLEAR).lerp(PINK, k*2); else tmpC.copy(PINK).lerp(DEEP, (k-0.5)*2);
   flask.liqMat.color.copy(tmpC);
   syncBuret(op.lectura);
+  molStep(dt);
   const sw = $('#sw'); if (sw) sw.style.background = '#' + tmpC.getHexString();
   const ph = $('#ph'); if (ph) ph.textContent = fmt(c.pH);
   // re-render del panel solo cuando cambia el estado (no 60 veces por segundo); sin perder lo que se está escribiendo
@@ -816,6 +873,120 @@ function updateOperate(dt){
   }
 }
 newSample();
+
+/* ---- Vista molecular: reactivo limitante, exceso y rendimiento ----
+   Lo que pasa dentro del matraz a escala de partículas. Cada esfera representa 0,025 mmol (≈1,5 × 10¹⁹ partículas).
+   HCl → H⁺ + Cl⁻ (ya disociado en el agua); cada gota de NaOH aporta Na⁺ + OH⁻.
+   Neutralización: H⁺ + OH⁻ → H₂O. Na⁺ y Cl⁻ son iones espectadores: el "NaCl" queda disuelto como iones sueltos.
+   Las cantidades salen del mismo balance de moles que el pH: la animación solo las representa. */
+const MOL = { U:0.025, R:150 };                      // mmol por esfera, radio de la lente (px)
+const SP = {                                         // especies: color claro / color base / radio / etiqueta
+  H:  { a:'#ffffff', b:'#b9b6b0', r:6.5, t:'H⁺' },
+  Cl: { a:'#9af5b8', b:'#17a35c', r:10,  t:'Cl⁻' },
+  Na: { a:'#d9b8ff', b:'#7b3fc4', r:8.5, t:'Na⁺' },
+  O:  { a:'#ff9a93', b:'#c0262f', r:8.5, t:'' },
+};
+var mol = { on:false, parts:[], fx:[], built:false };      // var: newSample() la consulta antes de que se ejecute esta línea
+const molCv = $('#molc'), molCx = molCv.getContext('2d');
+function molResize(){ const d = Math.min(devicePixelRatio || 1, 2); molCv.width = MOL.R*2*d; molCv.height = MOL.R*2*d; molCx.setTransform(d,0,0,d,0,0); }
+molResize();
+function rndIn(r){ const a = Math.random()*Math.PI*2, d = Math.sqrt(Math.random())*r; return [MOL.R + Math.cos(a)*d, MOL.R + Math.sin(a)*d]; }
+function molAdd(k, x, y, extra={}){ const p = { k, x, y, vx:(Math.random()-0.5)*14, vy:(Math.random()-0.5)*14, born:performance.now(), ...extra }; mol.parts.push(p); return p; }
+const molCount = k => mol.parts.reduce((n,p) => n + (p.k === k), 0);
+function molTargets(){ const nA = op.Ca*QM.Va, nB = QM.Cb*Math.max(0, op.lectura - op.vi);
+  return { nA, nB, Cl:Math.round(nA/MOL.U), Na:Math.floor(nB/MOL.U + 1e-9) }; }
+// Reconstruye el estado completo (al abrir la vista, al cambiar de muestra)
+function molRebuild(){
+  mol.parts = []; mol.fx = []; const t = molTargets(), react = Math.min(t.Cl, t.Na);
+  for (let i = 0; i < t.Cl; i++) molAdd('Cl', ...rndIn(MOL.R - 14));
+  for (let i = 0; i < t.Cl - react; i++) molAdd('H', ...rndIn(MOL.R - 12));
+  for (let i = 0; i < t.Na; i++) molAdd('Na', ...rndIn(MOL.R - 14));
+  for (let i = 0; i < t.Na - react; i++) molAdd('OH', ...rndIn(MOL.R - 14), { seek:true });
+  for (let i = 0; i < Math.min(react, 26); i++) molAdd('W', ...rndIn(MOL.R - 14), { born:performance.now() - 4000 });
+  mol.built = true;
+}
+function molStep(dt){
+  if (!mol.on) return;
+  if (!mol.built) molRebuild();
+  const t = molTargets(), now = performance.now(), cx = MOL.R, cy = MOL.R;
+  if (molCount('Na') > t.Na || molCount('Cl') !== t.Cl) molRebuild();
+  // Llega NaOH: aparece por arriba, donde cae la gota
+  for (let s = 0; s < 3 && molCount('Na') < t.Na; s++){
+    molAdd('Na', cx + (Math.random()-0.5)*20, 18, { vy:60, vx:(Math.random()-0.5)*30 });
+    molAdd('OH', cx + (Math.random()-0.5)*20, 14, { vy:70, vx:(Math.random()-0.5)*30, seek:true });
+  }
+  // OH⁻ busca un H⁺; al tocarse forman agua
+  const Hs = mol.parts.filter(p => p.k === 'H');
+  for (const p of mol.parts){
+    if (p.k === 'OH' && p.seek && Hs.length){
+      let best = null, bd = 1e9; for (const h of Hs){ if (h.dead) continue; const d = (h.x-p.x)**2 + (h.y-p.y)**2; if (d < bd){ bd = d; best = h; } }
+      if (best){ const d = Math.sqrt(bd) || 1, f = 240*dt*Math.min(1, op.on ? 1 : 0.35);
+        p.vx += (best.x - p.x)/d*f; p.vy += (best.y - p.y)/d*f;
+        if (d < 13){ p.dead = best.dead = true; mol.parts.push({ k:'W', x:(p.x+best.x)/2, y:(p.y+best.y)/2, vx:0, vy:0, born:now });
+          mol.fx.push({ x:(p.x+best.x)/2, y:(p.y+best.y)/2, t:0 }); } }
+    }
+  }
+  mol.parts = mol.parts.filter(p => !p.dead);
+  // El agua formada se funde con el disolvente: se ve un rato y luego se desvanece
+  const W = mol.parts.filter(p => p.k === 'W'); if (W.length > 26) for (const w of W.slice(0, W.length - 26)) w.dead = true;
+  mol.parts = mol.parts.filter(p => !p.dead);
+  // Movimiento browniano; el agitador lo acelera
+  const kick = (op.on ? 90 + op.speed*45 : 50)*dt*8;
+  for (const p of mol.parts){
+    p.vx += (Math.random()-0.5)*kick; p.vy += (Math.random()-0.5)*kick;
+    if (op.on){ const ax = p.x - cx, ay = p.y - cy; p.vx += -ay*0.02*op.speed*dt*20; p.vy += ax*0.02*op.speed*dt*20; }
+    p.vx *= 0.95; p.vy *= 0.95; p.x += p.vx*dt; p.y += p.vy*dt;
+    const ax = p.x - cx, ay = p.y - cy, d = Math.hypot(ax, ay), lim = MOL.R - 12;
+    if (d > lim){ p.x = cx + ax/d*lim; p.y = cy + ay/d*lim; p.vx *= -0.5; p.vy *= -0.5; }
+  }
+  mol.fx.forEach(f => f.t += dt); mol.fx = mol.fx.filter(f => f.t < 0.6);
+  molDraw(t); molPanel(t);
+}
+function ball(x, y, s, alpha=1, label=true){
+  const g = molCx.createRadialGradient(x - s.r*0.35, y - s.r*0.4, s.r*0.15, x, y, s.r);
+  g.addColorStop(0, s.a); g.addColorStop(0.65, s.b); g.addColorStop(1, '#1b1420');
+  molCx.globalAlpha = alpha; molCx.fillStyle = g; molCx.beginPath(); molCx.arc(x, y, s.r, 0, 7); molCx.fill();
+  if (label && s.t && s.r >= 8){ molCx.fillStyle = s === SP.H ? '#15212C' : '#fff'; molCx.font = `600 ${s.r*0.95}px Fredoka, Archivo, sans-serif`;
+    molCx.textAlign = 'center'; molCx.textBaseline = 'middle'; molCx.fillText(s.t, x, y + 0.5); }
+  molCx.globalAlpha = 1;
+}
+function halo(x, y, r, col, k){ molCx.globalAlpha = 0.35 + 0.25*Math.sin(k); molCx.strokeStyle = col; molCx.lineWidth = 2.2;
+  molCx.beginPath(); molCx.arc(x, y, r, 0, 7); molCx.stroke(); molCx.globalAlpha = 1; }
+function molDraw(t){
+  const R = MOL.R, now = performance.now(), k = now/260, c = chem();
+  molCx.clearRect(0, 0, R*2, R*2);
+  // fondo: el líquido del matraz, con el mismo color que el indicador
+  const bg = molCx.createRadialGradient(R, R*0.8, 10, R, R, R);
+  bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#' + tmpC.getHexString());
+  molCx.fillStyle = bg; molCx.beginPath(); molCx.arc(R, R, R, 0, 7); molCx.fill();
+  const excH = t.nA - t.nB > 1e-9, excOH = t.nB - t.nA > 1e-9;
+  for (const p of mol.parts) if (p.k === 'W'){ const age = (now - p.born)/1000, a = Math.max(0.12, 0.85 - age*0.25);
+    ball(p.x, p.y, SP.O, a, false); ball(p.x - 7, p.y - 5, { ...SP.H, r:4.5 }, a, false); ball(p.x + 7, p.y - 5, { ...SP.H, r:4.5 }, a, false); }
+  for (const p of mol.parts) if (p.k === 'Na' || p.k === 'Cl') ball(p.x, p.y, SP[p.k], 0.92);
+  for (const p of mol.parts){
+    if (p.k === 'H'){ if (excH) halo(p.x, p.y, 11, '#C2276F', k + p.x); ball(p.x, p.y, SP.H); }
+    if (p.k === 'OH'){ if (excOH) halo(p.x, p.y, 15, '#C2276F', k + p.x); ball(p.x + 6, p.y - 6, { ...SP.H, r:4.8 }, 1, false); ball(p.x, p.y, { ...SP.O, t:'OH⁻' }); }
+  }
+  for (const f of mol.fx){ molCx.globalAlpha = 1 - f.t/0.6; molCx.strokeStyle = '#2F8FC4'; molCx.lineWidth = 2;
+    molCx.beginPath(); molCx.arc(f.x, f.y, 6 + f.t*40, 0, 7); molCx.stroke(); molCx.globalAlpha = 1; }
+  // borde de la lente
+  molCx.strokeStyle = '#15212C'; molCx.lineWidth = 3; molCx.beginPath(); molCx.arc(R, R, R - 1.5, 0, 7); molCx.stroke();
+}
+function molPanel(t){
+  const x = Math.min(t.nA, t.nB), f3 = v => fmt(Math.max(0, v) < 0.0005 ? 0 : v, 3), set = (id, s) => { const e = document.getElementById(id); if (e && e.textContent !== s) e.textContent = s; };
+  set('iA', f3(t.nA)); set('iB', f3(t.nB)); const sg = x < 0.0005 ? '' : '−'; set('rA', sg + f3(x)); set('rB', sg + f3(x)); set('rC', (sg ? '+' : '') + f3(x));
+  set('qA', f3(t.nA - x)); set('qB', f3(t.nB - x)); set('qC', f3(x));
+  const eq = Math.abs(t.nB - t.nA) < QM.Cb*QM.gota/2, none = t.nB < 1e-9;
+  const lim = none ? '—' : eq ? 'ninguno' : t.nB < t.nA ? 'NaOH' : 'HCl', exc = none ? 'HCl (aún no hay NaOH)' : eq ? 'ninguno: punto de equivalencia' : t.nB < t.nA ? 'HCl' : 'NaOH';
+  set('mLim', lim); set('mExc', exc);
+  for (const [id, sp] of [['cA','HCl'],['cB','NaOH']]){ const e = document.getElementById(id); if (e) e.classList.toggle('lim', !none && !eq && lim === sp); }
+  const avance = t.nA > 0 ? x/t.nA : 0;
+  set('yNaCl', f3(x)); set('yMax', f3(t.nA)); set('yAv', fmt(avance*100, 1) + ' %');
+  const bar = document.getElementById('yBar'); if (bar) bar.style.width = (Math.min(1, avance)*100).toFixed(1) + '%';
+  set('yRend', none ? '—' : '100 %');
+}
+function setMol(v){ mol.on = v; $('#mol').hidden = !v; if (v){ mol.built = false; } renderOperatePanel(); }
+$('#molClose').onclick = () => setMol(false);
 
 /* ====================== 8) Cambio de modo y eventos ====================== */
 function setMode(name){
