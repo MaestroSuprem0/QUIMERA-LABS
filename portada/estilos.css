@@ -1,0 +1,49 @@
+/* Portada de QUIMERA LABS. Colores y fuentes según CLAUDE.md. */
+:root{
+  --fondo:#F3F1FC; --tinta:#15212C; --tenue:#51606C; --linea:#D3CEEC;
+  --morado:#4830CC;                 /* marca: gafas de Carbonito */
+  --titulacion:#E8458B; --arrastre-vapor:#3E8E6B; --soxhlet:#E0A43A;
+  --f-titulo:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --f-texto:"Fredoka",ui-rounded,ui-sans-serif,system-ui,sans-serif;
+  --margen:max(20px,5vw);
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:400 18px/1.5 var(--f-texto)}
+h1,h2{margin:0;font-family:var(--f-titulo);font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(44px,min(10vw,18vh),136px);line-height:.95;color:var(--morado);text-align:center}
+h2{font-size:clamp(32px,5vw,64px);line-height:1.05}
+
+/* Canvas único, fijo detrás del HTML. 100lvh evita saltos cuando el celular esconde su barra. */
+.lienzo{position:fixed;inset:0 auto auto 0;width:100%;height:100vh;height:100lvh;pointer-events:none}
+main,footer{position:relative}
+
+/* Secciones */
+section,footer{padding:clamp(56px,9vh,104px) var(--margen)}
+section{min-height:80vh;border-bottom:1px solid var(--linea)}
+.entrada{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding-block:clamp(24px,5vh,56px)}
+.hueco{flex:1;min-height:240px;margin-top:clamp(8px,2vh,24px)}
+.aviso{display:none;margin:0;text-align:center}
+.sin-3d .aviso{display:block}
+
+/* Enlaces a los simuladores */
+.simuladores{list-style:none;margin:clamp(28px,5vh,56px) 0 0;padding:0;display:grid;gap:12px;max-width:760px}
+.simuladores a{display:flex;align-items:center;gap:16px;padding:18px 22px;border-radius:16px;background:#fff;
+  color:inherit;font-weight:500;font-size:clamp(18px,2.2vw,24px);line-height:1.25;text-decoration:none}
+.simuladores a::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;background:var(--universo)}
+.simuladores a:hover{box-shadow:inset 0 0 0 2px var(--universo)}
+.simuladores a:focus-visible{outline:3px solid var(--morado);outline-offset:3px}
+
+footer p{margin:12px 0 0;color:var(--tenue)}
+footer h2+p{margin-top:24px}
+footer b{color:var(--tinta);font-weight:600}
+
+/* Pantalla de carga: un tubo de ensayo que se llena. escena.js actualiza --avance de 0 a 1. */
+.carga{--avance:0;position:fixed;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;gap:20px;
+  background:var(--fondo);transition:opacity .35s,visibility .35s}
+.lista .carga{opacity:0;visibility:hidden}
+.tubo{width:46px;height:150px;border:4px solid var(--tinta);border-top-width:0;border-radius:0 0 23px 23px;overflow:hidden;background:#fff}
+.tubo::after{content:"";display:block;height:100%;background:var(--morado);transform-origin:bottom;transform:scaleY(var(--avance))}
+.porcentaje{font:700 32px/1 var(--f-titulo);font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){.carga{transition:none}}
