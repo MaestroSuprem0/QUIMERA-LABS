@@ -37,7 +37,7 @@ function mostrarAvance({ loaded, total }) {
 async function iniciar() {
   const lienzo = $('lienzo');
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, esCelular ? 1.5 : 2));
   const escena = new THREE.Scene();
   const camara = new THREE.PerspectiveCamera(FOV);
 
@@ -179,7 +179,7 @@ async function iniciar() {
 
       const k = enHistoria ? 1 : suave(v.presencia);
       colocar(grupo, puestoEquipo, medida);
-      grupo.position.x += v.lado * (1 - k) * puestoEquipo.width * 0.9;
+      grupo.position.x += v.lado * (1 - k) * puestoEquipo.width * 0.6;
       grupo.scale.multiplyScalar(0.35 + 0.65 * k);
       if (enHistoria) {
         // Del laboratorio a su universo: el elegido viaja con el scroll; los demás se van con la historia.
@@ -219,7 +219,6 @@ async function iniciar() {
   addEventListener('scroll', () => { sucio = true; }, { passive: true });
   lienzo.addEventListener('webglcontextrestored', () => { sucio = true; });
   new ResizeObserver(medir).observe(lienzo);
-  raizHtml.classList.add('con-3d');   // activa la historia fija en el CSS
   medir();
   dibujar(0);
 
@@ -229,6 +228,8 @@ async function iniciar() {
     requestAnimationFrame(cuadro);
     const dt = Math.min(Math.max(ahora - antes, 0) / 1000, 0.05);
     antes = ahora;
+    // Próximamente y Créditos tapan la escena: mientras llenan la pantalla no se dibuja nada.
+    if (rect('universos').bottom < 0) return;
     if (sucio || carbonito.activo) dibujar(dt);
   });
 }
@@ -238,6 +239,6 @@ try {
   performance.mark('carbonito-visible');   // para medir la carga desde la consola
 } catch (error) {
   console.error('No se pudo mostrar a Carbonito:', error);
-  raizHtml.classList.add('sin-3d');
+  raizHtml.classList.replace('con-3d', 'sin-3d');
 }
 raizHtml.classList.add('lista');

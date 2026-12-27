@@ -6,6 +6,19 @@
 <title>QUIMERA LABS</title>
 <meta name="author" content="Isai Severiano Felix Sopla">
 <meta name="description" content="Equipos de laboratorio de química en 3D: explóralos, ármalos y opéralos antes de entrar al laboratorio.">
+<meta name="theme-color" content="#E4DFF8">
+<link rel="canonical" href="https://maestrosuprem0.github.io/QUIMERA-LABS/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:site_name" content="QUIMERA LABS">
+<meta property="og:title" content="QUIMERA LABS: laboratorio de química en 3D">
+<meta property="og:description" content="Viaja del átomo al laboratorio con Carbonito y practica con equipos de química en 3D.">
+<meta property="og:url" content="https://maestrosuprem0.github.io/QUIMERA-LABS/">
+<meta property="og:image" content="https://maestrosuprem0.github.io/QUIMERA-LABS/assets/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Carbonito, el castor químico de QUIMERA LABS, junto al nombre del proyecto">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M13 3h6v9l8 14a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l8-14z' fill='%234830CC'/%3E%3C/svg%3E">
 
 <!-- Three.js 0.160, la misma versión que usan los simuladores. El importmap va antes que cualquier módulo. -->
@@ -27,13 +40,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap">
 <link rel="stylesheet" href="portada/estilos.css">
-<noscript><style>.carga{display:none}</style></noscript>
+<noscript><style>.carga,.mandos{display:none!important}.hueco .fija{display:block!important}</style></noscript>
+<!-- Reserva desde el inicio la altura de la historia; si el 3D falla, se cambia por sin-3d. -->
+<script>document.documentElement.classList.add('con-3d')</script>
 <!-- El carrusel no depende de Three.js: funciona aunque el 3D falle. -->
 <script type="module" src="portada/universos.js"></script>
 <!-- onerror: si Three.js no llega desde internet, se quita la pantalla de carga y la página queda usable. -->
-<script type="module" src="portada/escena.js" onerror="document.documentElement.classList.add('lista','sin-3d')"></script>
+<script type="module" src="portada/escena.js" onerror="document.documentElement.className='lista sin-3d'"></script>
 </head>
 <body>
+<a class="saltar" href="#universos">Saltar a los simuladores</a>
 
 <div class="carga" id="carga" role="progressbar" aria-label="Cargando a Carbonito" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
   <div class="tubo" aria-hidden="true"></div>
@@ -48,7 +64,9 @@
     <h1>QUIMERA LABS</h1>
     <p class="siglas">Química, Innovación, Modelado, Experimentación, Recursos, Aprendizaje</p>
     <!-- Hueco donde escena.js encuadra a Carbonito: para moverlo o agrandarlo se cambia el CSS de este div. -->
-    <div class="hueco" id="hueco" role="img" aria-label="Carbonito, un castor químico con bata de la ACS, gafas moradas y un tubo de ensayo en la mano"></div>
+    <div class="hueco" id="hueco" role="img" aria-label="Carbonito, un castor químico con bata de la ACS, gafas moradas y un tubo de ensayo en la mano">
+      <img class="fija" src="assets/carbonito.png" alt="" width="640" height="700" loading="lazy">
+    </div>
     <p class="aviso">No se pudo mostrar a Carbonito en 3D. Los simuladores están disponibles más abajo.</p>
     <a class="boton" href="#universos">Entrar al laboratorio</a>
     <p class="desliza" aria-hidden="true">Desliza</p>
@@ -119,8 +137,36 @@
     </noscript>
   </section>
 
-  <section id="proximamente">
+  <section class="proximamente" id="proximamente">
     <h2>Próximamente</h2>
+    <p>El catálogo de QUIMERA LABS reúne 41 montajes. Estos son los siguientes en la fila.</p>
+    <!-- Siluetas de los equipos planeados. Para desbloquear uno: se quita de aquí y se agrega en universos.js. -->
+    <ul class="estante">
+      <li class="siguiente">
+        <svg viewBox="0 0 120 170" preserveAspectRatio="xMidYMax" aria-hidden="true"><path d="M12 162h96v7H12zM18 8h5v156h-5zM20 62h34v5H20zM40 48h60L76 88v44h-8V88zM44 124h52v34a4 4 0 0 1-4 4H48a4 4 0 0 1-4-4z"/></svg>
+        <p><b>Equipo 04</b> Filtración por gravedad</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 186 170" preserveAspectRatio="xMidYMax" aria-hidden="true"><path d="M43 14h5v50h-5zM39 58h13v42H39z"/><circle cx="45" cy="120" r="28"/><path d="M50 62l98 42-5 12-98-42zM18 146h54v22H18zM143 103q16 3 16 18v14h-9v-13l-10-8zM148 126h13v12l15 26a3 3 0 0 1-3 4h-37a3 3 0 0 1-3-4l15-26z"/></svg>
+        <p>Destilación simple</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 110 190" preserveAspectRatio="xMidYMax" aria-hidden="true"><path d="M48 8h4v10h-4zM40 14h20a6 6 0 0 1 6 6v72a6 6 0 0 1-6 6H40a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6zM64 24h14v5H64zM64 82h14v5H64zM44 96h12v24H44zM88 6h5v176h-5zM60 54h30v5H60zM6 182h98v7H6z"/><circle cx="50" cy="136" r="25"/><path d="M16 140h68v36a6 6 0 0 1-6 6H22a6 6 0 0 1-6-6z"/></svg>
+        <p>Reflujo</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 130 150" preserveAspectRatio="xMidYMax" aria-hidden="true"><path fill-rule="evenodd" d="M16 8h98v106H16zM24 16v90h36V96H42v-6h46v6H70v10h36V16zM8 114h114a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-22a5 5 0 0 1 5-5zM44 122v15h42v-15z"/></svg>
+        <p>Balanza analítica</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 130 160" preserveAspectRatio="xMidYMax" aria-hidden="true"><path d="M36 8h58v28L75 50v26H55V50L36 36zM52 74h26v18l28 56a5 5 0 0 1-5 8H29a5 5 0 0 1-5-8l28-56zM76 88h36v8H76z"/></svg>
+        <p>Filtración al vacío</p>
+      </li>
+      <li>
+        <svg viewBox="0 0 190 170" preserveAspectRatio="xMidYMax" aria-hidden="true"><path d="M14 154h162v13H14zM120 30h11v126h-11z"/><rect x="138" y="4" width="27" height="86" rx="10"/><path d="M129 40h12v9h-12zM147 88h9v12h-9z"/><circle cx="151" cy="114" r="18"/><circle cx="54" cy="104" r="25"/><path d="M66 84l56-38 6 9-56 38zM14 120h80v30H14z"/></svg>
+        <p>Rotavapor</p>
+      </li>
+    </ul>
   </section>
 </main>
 
@@ -129,6 +175,7 @@
   <p>Desarrollado por <b>Isai Severiano Felix Sopla</b> · ACS UNMSM Student Chapter</p>
   <p><b>QUIMERA</b>: Química, Innovación, Modelado, Experimentación, Recursos, Aprendizaje.</p>
   <p>Funciona mejor en computadora y necesita conexión a internet.</p>
+  <p><a href="https://github.com/MaestroSuprem0/QUIMERA-LABS">Ver el código en GitHub</a></p>
 </footer>
 
 </body>

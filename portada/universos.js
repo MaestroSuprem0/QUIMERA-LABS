@@ -57,8 +57,11 @@ $('tarjetas').innerHTML = universos.map((u, i) => `
 $('puntos').innerHTML = universos.map(u => `
   <button type="button" aria-label="${u.nombre}" title="${u.nombre}" style="--oscuro:${u.colores.oscuro}"><svg viewBox="0 0 24 24" aria-hidden="true">${u.icono}</svg></button>`).join('');
 
+// Imágenes fijas para cuando no hay 3D (el CSS las oculta si lo hay)
+$('puesto-equipo').innerHTML = universos.map(u => `<img class="fija" src="assets/${u.id}.png" alt="" loading="lazy">`).join('');
+
 const seccion = $('universos'), telon = $('telon');
-const tarjetas = [...$('tarjetas').children], puntos = [...$('puntos').children];
+const tarjetas = [...$('tarjetas').children], puntos = [...$('puntos').children], imagenes = [...$('puesto-equipo').children];
 
 // El color nuevo se expande desde el centro, como un indicador al caer la gota.
 let colorActual = FONDO_BASE;
@@ -78,7 +81,8 @@ function pintar() {
     t.inert = i !== actual;
     t.style.setProperty('--lado', i === actual ? 0 : -sentido);   // las que salen se van hacia el lado contrario
   });
-  puntos.forEach((p, i) => p.toggleAttribute('aria-current', i === actual));
+  puntos.forEach((p, i) => p.setAttribute('aria-current', i === actual));
+  imagenes.forEach((m, i) => m.classList.toggle('activa', i === actual));
   extender(enVista ? universos[actual].colores : FONDO_BASE);
 }
 
