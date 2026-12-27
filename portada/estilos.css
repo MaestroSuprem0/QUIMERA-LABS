@@ -2,7 +2,6 @@
 :root{
   --fondo:#F3F1FC; --tinta:#15212C; --tenue:#51606C; --linea:#D3CEEC;
   --morado:#4830CC;                 /* marca: gafas de Carbonito */
-  --titulacion:#E8458B; --arrastre-vapor:#3E8E6B; --soxhlet:#E0A43A;
   --f-titulo:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
   --f-texto:"Fredoka",ui-rounded,ui-sans-serif,system-ui,sans-serif;
   --margen:max(20px,5vw);
@@ -14,13 +13,22 @@ h1,h2{margin:0;font-family:var(--f-titulo);font-weight:700;letter-spacing:-.03em
 h1{font-size:clamp(44px,min(10vw,18vh),136px);line-height:.95;color:var(--morado);text-align:center}
 h2{font-size:clamp(32px,5vw,64px);line-height:1.05}
 
+/* Telón: el fondo de toda la página. Al cambiar de color, la onda se abre desde el centro con borde difuso.
+   @property permite animar el radio de la máscara. */
+@property --radio{syntax:"<percentage>";inherits:false;initial-value:140%}
+.telon,.onda{--claro:#FBFAFF;--borde:#E4DFF8;position:fixed;inset:0;height:100vh;height:100lvh;background:radial-gradient(circle at 50% 42%,var(--claro),var(--borde) 85%)}
+.onda{-webkit-mask-image:radial-gradient(circle at 50% 42%,#000 calc(var(--radio) - 35%),transparent var(--radio));mask-image:radial-gradient(circle at 50% 42%,#000 calc(var(--radio) - 35%),transparent var(--radio))}
+.onda.avanza{animation:onda .8s cubic-bezier(.45,.05,.35,1)}
+@keyframes onda{from{--radio:0%}to{--radio:140%}}
+
 /* Canvas único, fijo detrás del HTML. 100lvh evita saltos cuando el celular esconde su barra. */
 .lienzo{position:fixed;inset:0 auto auto 0;width:100%;height:100vh;height:100lvh;pointer-events:none}
 main,footer{position:relative}
+.solo-lectores{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* Secciones */
 section,footer{padding:clamp(56px,9vh,104px) var(--margen)}
-section{min-height:80vh;border-bottom:1px solid var(--linea)}
+section{min-height:80vh}
 .entrada{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding-block:clamp(24px,5vh,56px)}
 .hueco{flex:1;min-height:240px;margin-top:clamp(8px,2vh,24px)}
 .aviso{display:none;margin:0;text-align:center}
@@ -35,13 +43,41 @@ section{min-height:80vh;border-bottom:1px solid var(--linea)}
 .desliza::after{content:"";display:block;width:2px;height:clamp(14px,3vh,28px);margin:6px auto 0;background:var(--morado);transform-origin:top;animation:desliza 1.8s cubic-bezier(.6,0,.3,1) infinite}
 @keyframes desliza{0%{transform:scaleY(0)}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
-/* Enlaces a los simuladores */
-.simuladores{list-style:none;margin:clamp(28px,5vh,56px) 0 0;padding:0;display:grid;gap:12px;max-width:760px}
-.simuladores a{display:flex;align-items:center;gap:16px;padding:18px 22px;border-radius:16px;background:#fff;
-  color:inherit;font-weight:500;font-size:clamp(18px,2.2vw,24px);line-height:1.25;text-decoration:none}
-.simuladores a::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;background:var(--universo)}
-.simuladores a:hover{box-shadow:inset 0 0 0 2px var(--universo)}
-.simuladores a:focus-visible{outline:3px solid var(--morado);outline-offset:3px}
+/* Universos: Carbonito, equipo 3D y tarjeta en tres columnas */
+.universos{min-height:100vh;min-height:100svh;touch-action:pan-y;overflow:hidden;border:0;
+  display:grid;grid-template:auto 1fr auto/minmax(180px,1fr) minmax(300px,1.5fr) minmax(320px,1.2fr);column-gap:24px;padding-block:clamp(28px,6vh,64px) clamp(20px,4vh,40px)}
+.universos h2{grid-area:1/1/2/3}
+.puesto-carbonito{grid-area:2/1;align-self:end;height:min(42vh,100%);min-height:200px}
+.puesto-equipo{grid-area:1/2/3/3}
+.tarjetas{grid-area:1/3/3/4;align-self:center;display:grid}
+.tarjeta{grid-area:1/1;display:flex;flex-direction:column;align-items:flex-start;opacity:0;visibility:hidden;transform:translateX(calc(var(--lado,1)*72px));
+  transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .45s,visibility .45s}
+.tarjeta.activa{opacity:1;visibility:visible;transition-delay:.12s}
+.tarjeta p{margin:14px 0 0}
+.tarjeta h3{margin:10px 0 0;font:700 clamp(28px,3.1vw,46px)/1.05 var(--f-titulo);letter-spacing:-.025em;text-wrap:balance}
+.numero{font:700 clamp(40px,4.4vw,64px)/1 var(--f-titulo);color:var(--oscuro);font-variant-numeric:tabular-nums}
+.numero span{font-size:.42em;opacity:.75}
+.dificultad{display:flex;align-items:center;gap:10px;font-weight:500}
+.nivel{display:flex;gap:5px}
+.nivel i{width:12px;height:12px;border-radius:50%;border:2px solid var(--oscuro)}
+.nivel i.lleno{background:var(--oscuro)}
+.tarjeta .boton{align-self:flex-start;margin-top:26px;background:var(--oscuro)}
+.mandos{grid-area:3/1/4/4;display:flex;justify-content:center;align-items:center;gap:clamp(10px,2vw,22px);margin-top:16px}
+.puntos{display:flex;gap:10px}
+.mandos button{display:grid;place-items:center;width:52px;height:52px;padding:0;border:2px solid transparent;border-radius:50%;background:rgba(255,255,255,.72);color:var(--tinta);cursor:pointer;
+  transition:background .3s,color .3s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.mandos button:hover{transform:scale(1.08);background:#fff}
+.mandos button:focus-visible{outline:3px solid var(--tinta);outline-offset:3px}
+.puntos button[aria-current]{background:var(--oscuro);color:#fff}
+.mandos svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:820px){
+  .universos{grid-template:auto minmax(240px,1fr) auto auto/1fr;row-gap:10px}
+  .universos h2,.puesto-equipo,.puesto-carbonito,.tarjetas,.mandos{grid-column:1}
+  .universos h2{grid-row:1}.tarjetas{grid-row:3}.mandos{grid-row:4;margin-top:10px}
+  .puesto-equipo{grid-row:2;margin-left:24%}
+  .puesto-carbonito{grid-row:2;width:34%;height:62%;min-height:0}
+  .tarjeta p{margin-top:8px}.tarjeta .boton{margin-top:16px}
+}
 
 footer p{margin:12px 0 0;color:var(--tenue)}
 footer h2+p{margin-top:24px}
@@ -55,4 +91,4 @@ footer b{color:var(--tinta);font-weight:600}
 .tubo::after{content:"";display:block;height:100%;background:var(--morado);transform-origin:bottom;transform:scaleY(var(--avance))}
 .porcentaje{font:700 32px/1 var(--f-titulo);font-variant-numeric:tabular-nums}
 
-@media (prefers-reduced-motion:reduce){.carga,.boton{transition:none}.desliza::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.carga,.boton,.tarjeta,.mandos button{transition:none}.onda.avanza{animation:none}.desliza::after{animation:none}}

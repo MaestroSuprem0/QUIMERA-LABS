@@ -28,6 +28,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap">
 <link rel="stylesheet" href="portada/estilos.css">
 <noscript><style>.carga{display:none}</style></noscript>
+<!-- El carrusel no depende de Three.js: funciona aunque el 3D falle. -->
+<script type="module" src="portada/universos.js"></script>
 <!-- onerror: si Three.js no llega desde internet, se quita la pantalla de carga y la página queda usable. -->
 <script type="module" src="portada/escena.js" onerror="document.documentElement.classList.add('lista','sin-3d')"></script>
 </head>
@@ -38,6 +40,7 @@
   <span class="porcentaje" id="porcentaje">0 %</span>
 </div>
 
+<div class="telon" id="telon" aria-hidden="true"><div class="onda"></div></div>
 <canvas class="lienzo" id="lienzo" aria-hidden="true"></canvas>
 
 <main>
@@ -55,13 +58,26 @@
     <h2>Del átomo al laboratorio</h2>
   </section>
 
-  <section id="universos">
+  <section class="universos" id="universos">
     <h2>Universos</h2>
-    <ul class="simuladores">
-      <li><a href="titulacion/" style="--universo:var(--titulacion)">Titulación ácido-base</a></li>
-      <li><a href="arrastre-vapor/" style="--universo:var(--arrastre-vapor)">Destilación por arrastre de vapor</a></li>
-      <li><a href="soxhlet/" style="--universo:var(--soxhlet)">Extracción Soxhlet</a></li>
-    </ul>
+    <!-- Puestos donde escena.js coloca a Carbonito y al equipo 3D. -->
+    <div class="puesto-carbonito" id="puesto-carbonito"></div>
+    <div class="puesto-equipo" id="puesto-equipo"></div>
+    <!-- universos.js llena las tarjetas y los puntos a partir de su arreglo. -->
+    <div class="tarjetas" id="tarjetas"></div>
+    <div class="mandos" role="group" aria-label="Elegir universo">
+      <button type="button" id="anterior" aria-label="Universo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="puntos" id="puntos"></div>
+      <button type="button" id="siguiente" aria-label="Universo siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <p class="solo-lectores" id="aviso-universo" aria-live="polite"></p>
+    <noscript>
+      <ul>
+        <li><a href="titulacion/">Titulación ácido-base</a></li>
+        <li><a href="arrastre-vapor/">Destilación por arrastre de vapor</a></li>
+        <li><a href="soxhlet/">Extracción Soxhlet</a></li>
+      </ul>
+    </noscript>
   </section>
 
   <section id="proximamente">
