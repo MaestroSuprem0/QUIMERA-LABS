@@ -1,0 +1,156 @@
+/* Portada de QUIMERA LABS. Colores y fuentes según CLAUDE.md. */
+:root{
+  --fondo:#F3F1FC; --tinta:#15212C; --tenue:#51606C; --linea:#D3CEEC;
+  --morado:#4830CC;                 /* marca: gafas de Carbonito */
+  --f-titulo:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --f-texto:"Fredoka",ui-rounded,ui-sans-serif,system-ui,sans-serif;
+  --margen:max(20px,5vw);
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:400 18px/1.5 var(--f-texto)}
+h1,h2{margin:0;font-family:var(--f-titulo);font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(44px,min(10vw,18vh),136px);line-height:.95;color:var(--morado);text-align:center}
+h2{font-size:clamp(32px,5vw,64px);line-height:1.05}
+
+/* Telón: el fondo de toda la página. Al cambiar de color, la onda se abre desde el centro con borde difuso.
+   @property permite animar el radio de la máscara. */
+@property --radio{syntax:"<percentage>";inherits:false;initial-value:140%}
+.telon,.onda{--claro:#FBFAFF;--borde:#E4DFF8;position:fixed;inset:0;height:100vh;height:100lvh;background:radial-gradient(circle at 50% 42%,var(--claro),var(--borde) 85%)}
+.onda{-webkit-mask-image:radial-gradient(circle at 50% 42%,#000 calc(var(--radio) - 35%),transparent var(--radio));mask-image:radial-gradient(circle at 50% 42%,#000 calc(var(--radio) - 35%),transparent var(--radio))}
+.onda.avanza{animation:onda .8s cubic-bezier(.45,.05,.35,1)}
+@keyframes onda{from{--radio:0%}to{--radio:140%}}
+
+/* Canvas único, fijo detrás del HTML. 100lvh evita saltos cuando el celular esconde su barra. */
+.lienzo{position:fixed;inset:0 auto auto 0;width:100%;height:100vh;height:100lvh;pointer-events:none}
+main,footer{position:relative}
+.solo-lectores{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Secciones */
+section,footer{padding:clamp(56px,9vh,104px) var(--margen)}
+section{min-height:80vh}
+.entrada{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding-block:clamp(24px,5vh,56px)}
+.hueco{flex:1;min-height:240px;margin-top:clamp(8px,2vh,24px)}
+.aviso{display:none;margin:0;text-align:center}
+.sin-3d .aviso{display:block;padding-bottom:16px}
+/* Sin 3D: imágenes fijas en los mismos puestos. Con 3D no se descargan (loading="lazy" y ocultas). */
+.hueco,.puesto-equipo{position:relative}
+.fija{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.sin-3d .hueco .fija,.sin-3d .puesto-equipo .fija.activa{display:block}
+.saltar{position:fixed;top:12px;left:12px;z-index:2;padding:12px 18px;border-radius:12px;background:var(--tinta);color:#fff;transform:translateY(-200%)}
+.saltar:focus{transform:none}
+.siglas{margin:clamp(6px,1.2vh,14px) 0 0;text-align:center;text-wrap:balance;color:var(--tenue);font-size:clamp(16px,1.6vw,21px)}
+.boton{align-self:center;padding:15px 30px;border-radius:999px;background:var(--morado);color:#fff;font-weight:600;font-size:19px;line-height:1.2;
+  text-decoration:none;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.boton:hover{transform:scale(1.05)}
+.boton:active{transform:scale(.97)}
+.boton:focus-visible{outline:3px solid var(--tinta);outline-offset:3px}
+.desliza{margin:clamp(10px,2vh,20px) 0 0;text-align:center;color:var(--tenue);font-size:16px}
+.desliza::after{content:"";display:block;width:2px;height:clamp(14px,3vh,28px);margin:6px auto 0;background:var(--morado);transform-origin:top;animation:desliza 1.8s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes desliza{0%{transform:scaleY(0)}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* Historia. Sin 3D es texto normal; con 3D (.con-3d) la escena queda fija y los textos se turnan. */
+.capitulo h3{margin:0;font:700 clamp(28px,3.4vw,50px)/1.05 var(--f-titulo);letter-spacing:-.025em;text-wrap:balance}
+.capitulo p{margin:16px 0 0;max-width:44ch;font-size:clamp(17px,1.35vw,20px)}
+.capitulo sub,.capitulo sup{font-size:.62em;line-height:0}
+.capitulo .nota{font-size:16px;color:var(--tenue)}
+.capitulos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:48px 40px}
+.capitulo:first-child{grid-column:1/-1}
+.leyenda{list-style:none;display:flex;flex-wrap:wrap;gap:8px 20px;margin:16px 0 0;padding:0;font-size:16px;font-weight:500}
+.leyenda li{display:flex;align-items:center;gap:8px}
+.leyenda li::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--c);border:1.5px solid var(--tinta)}
+.con-3d .historia{height:800vh;height:800svh;padding:0}
+.con-3d .escenario{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:grid;grid-template-columns:minmax(300px,5fr) 9fr;gap:24px;padding:clamp(24px,5vh,56px) var(--margen)}
+.con-3d .capitulos{grid-template-columns:1fr;align-items:center}
+.con-3d .capitulo{grid-area:1/1;opacity:0;transform:translateY(28px);transition:opacity .35s,transform .6s cubic-bezier(.2,.8,.2,1)}
+.con-3d .capitulo.activo{opacity:1;transform:none;transition-delay:.12s}
+.con-3d .entrada>:is(.siglas,.boton,.desliza){opacity:calc(1 - var(--sale,0)*3)}
+@media (max-width:820px){
+  .con-3d .escenario{grid-template:minmax(0,1fr) auto/1fr;gap:8px}
+  .con-3d .lamina{grid-row:1}
+  .con-3d .capitulos{grid-row:2;align-items:start;min-height:250px}
+  .capitulo p{margin-top:10px}.leyenda{margin-top:10px}
+}
+
+/* Universos: Carbonito, equipo 3D y tarjeta en tres columnas */
+.universos{min-height:100vh;min-height:100svh;touch-action:pan-y;overflow:hidden;border:0;
+  display:grid;grid-template:auto 1fr auto/minmax(130px,1fr) minmax(210px,1.5fr) minmax(260px,1.2fr);column-gap:24px;padding-block:clamp(28px,6vh,64px) clamp(20px,4vh,40px)}
+.universos h2{grid-area:1/1/2/3}
+.puesto-carbonito{grid-area:2/1;align-self:end;height:min(42vh,100%);min-height:200px}
+.puesto-equipo{grid-area:1/2/3/3}
+.tarjetas{grid-area:1/3/3/4;align-self:center;display:grid}
+.tarjeta{grid-area:1/1;display:flex;flex-direction:column;align-items:flex-start;opacity:0;visibility:hidden;transform:translateX(calc(var(--lado,1)*72px));
+  transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .45s,visibility .45s}
+.tarjeta.activa{opacity:1;visibility:visible;transition-delay:.12s}
+.tarjeta p{margin:14px 0 0}
+.tarjeta h3{margin:10px 0 0;font:700 clamp(28px,3.1vw,46px)/1.05 var(--f-titulo);letter-spacing:-.025em;text-wrap:balance}
+.numero{font:700 clamp(40px,4.4vw,64px)/1 var(--f-titulo);color:var(--oscuro);font-variant-numeric:tabular-nums}
+.numero span{font-size:.42em}
+.dificultad{display:flex;align-items:center;gap:10px;font-weight:500}
+.nivel{display:flex;gap:5px}
+.nivel i{width:12px;height:12px;border-radius:50%;border:2px solid var(--oscuro)}
+.nivel i.lleno{background:var(--oscuro)}
+.tarjeta .boton{align-self:flex-start;margin-top:26px;background:var(--oscuro)}
+.mandos{grid-area:3/1/4/4;display:flex;justify-content:center;align-items:center;gap:clamp(10px,2vw,22px);margin-top:16px}
+.puntos{display:flex;gap:10px}
+.mandos button{display:grid;place-items:center;width:52px;height:52px;padding:0;border:2px solid transparent;border-radius:50%;background:rgba(255,255,255,.72);color:var(--tinta);cursor:pointer;
+  transition:background .3s,color .3s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.mandos button:hover{transform:scale(1.08);background:#fff}
+.mandos button:focus-visible{outline:3px solid var(--tinta);outline-offset:3px}
+.puntos button[aria-current="true"]{background:var(--oscuro);color:#fff}
+.mandos svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:820px){
+  .universos{grid-template:auto minmax(240px,1fr) auto auto/1fr;row-gap:10px}
+  .universos h2,.puesto-equipo,.puesto-carbonito,.tarjetas,.mandos{grid-column:1}
+  .universos h2{grid-row:1}.tarjetas{grid-row:3}.mandos{grid-row:4;margin-top:10px}
+  .puesto-equipo{grid-row:2;margin-left:26%}
+  .puesto-carbonito{grid-row:2;width:30%;height:56%;min-height:0}
+  .tarjeta p{margin-top:8px}.tarjeta .boton{margin-top:16px}
+}
+
+/* Pantallas bajas: celular horizontal y celulares pequeños */
+@media (max-height:500px){
+  .desliza{display:none}
+  .hueco{min-height:150px}
+  .boton{padding:11px 24px;font-size:17px}
+  .tarjeta .numero{font-size:34px}.tarjeta p{margin-top:8px}.tarjeta .boton{margin-top:12px}
+  .mandos button{width:44px;height:44px}.mandos{margin-top:6px}
+  .con-3d .capitulo :is(h2,h3){font-size:28px}.con-3d .capitulo p{margin-top:8px;font-size:16px}
+}
+@media (max-width:820px) and (max-height:720px){
+  .universos{grid-template-rows:auto minmax(170px,1fr) auto auto;row-gap:4px;padding-block:18px 14px}
+  .tarjeta p{font-size:16px}.tarjeta .numero{font-size:34px}.tarjeta .boton{margin-top:12px;padding-block:12px}
+}
+
+/* Próximamente y créditos: fondo oscuro y opaco, tapan la escena 3D */
+.proximamente{min-height:0;background:#1C1446;color:#fff}
+.proximamente>p{margin:16px 0 0;max-width:52ch;color:#CFC8F2}
+.estante{list-style:none;margin:clamp(36px,7vh,72px) 0 0;padding:0;display:flex;align-items:flex-end;justify-content:space-between;gap:clamp(16px,2.5vw,40px)}
+.estante li{flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;color:#4A3C94}
+.estante svg{display:block;width:100%;height:clamp(110px,13vw,190px);fill:currentColor}
+.estante p{margin:0;padding-top:14px;border-top:3px solid #4A3C94;min-height:5.2em;text-align:center;line-height:1.3;color:#CFC8F2;text-wrap:balance}
+.estante .siguiente{flex-grow:1.7;color:#A594FF}
+.estante .siguiente svg{height:clamp(170px,22vw,320px)}
+.estante .siguiente p{border-color:#A594FF;color:#fff;font-size:1.15em;min-height:4.52em}
+.estante b{display:block;font:700 1.25em/1.2 var(--f-titulo);color:#C9BEFF}
+@media (max-width:820px){
+  .estante{flex-wrap:wrap;gap:28px 20px}
+  .estante li{flex:1 1 40%}.estante .siguiente{flex-basis:100%}
+  .estante p,.estante .siguiente p{min-height:0}
+}
+footer{background:#130D33;color:#fff}
+footer p{margin:12px 0 0;color:#CFC8F2}
+footer h2+p{margin-top:24px}
+footer b{color:#fff;font-weight:600}
+footer a{color:#C9BEFF;text-underline-offset:4px}
+footer a:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:4px}
+
+/* Pantalla de carga: un tubo de ensayo que se llena. escena.js actualiza --avance de 0 a 1. */
+.carga{--avance:0;position:fixed;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;gap:20px;
+  background:var(--fondo);transition:opacity .35s,visibility .35s}
+.lista .carga{opacity:0;visibility:hidden}
+.tubo{width:46px;height:150px;border:4px solid var(--tinta);border-top-width:0;border-radius:0 0 23px 23px;overflow:hidden;background:#fff}
+.tubo::after{content:"";display:block;height:100%;background:var(--morado);transform-origin:bottom;transform:scaleY(var(--avance))}
+.porcentaje{font:700 32px/1 var(--f-titulo);font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){.carga,.boton,.capitulo,.tarjeta,.mandos button{transition:none}.onda.avanza{animation:none}.desliza::after{animation:none}}

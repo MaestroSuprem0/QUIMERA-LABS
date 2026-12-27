@@ -26,12 +26,16 @@ Cada equipo tiene tres modos:
 
 ```
 index.html              portada
+portada/                escena 3D, historia, universos y estilos de la portada
+assets/                 Carbonito (.glb) e imágenes
 titulacion/index.html   Equipo 01
 arrastre-vapor/index.html  Equipo 02
 soxhlet/index.html      Equipo 03
 ```
 
-Cada equipo es un solo archivo HTML. Los modelos 3D se generan con código (Three.js), sin archivos de modelo externos.
+Cada equipo es un solo archivo HTML. Sus modelos 3D se generan con código (Three.js), sin archivos de modelo externos; el único modelo externo es Carbonito, la mascota de la portada.
+
+Para agregar un simulador a la portada basta con sumar un objeto al arreglo de `portada/universos.js`. Para probarla en tu computadora: `python -m http.server 8000`.
 
 ## Tecnología y límites
 
