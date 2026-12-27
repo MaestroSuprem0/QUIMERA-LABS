@@ -25,6 +25,15 @@ section{min-height:80vh;border-bottom:1px solid var(--linea)}
 .hueco{flex:1;min-height:240px;margin-top:clamp(8px,2vh,24px)}
 .aviso{display:none;margin:0;text-align:center}
 .sin-3d .aviso{display:block}
+.siglas{margin:clamp(6px,1.2vh,14px) 0 0;text-align:center;text-wrap:balance;color:var(--tenue);font-size:clamp(16px,1.6vw,21px)}
+.boton{align-self:center;padding:15px 30px;border-radius:999px;background:var(--morado);color:#fff;font-weight:600;font-size:19px;line-height:1.2;
+  text-decoration:none;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.boton:hover{transform:scale(1.05)}
+.boton:active{transform:scale(.97)}
+.boton:focus-visible{outline:3px solid var(--tinta);outline-offset:3px}
+.desliza{margin:clamp(10px,2vh,20px) 0 0;text-align:center;color:var(--tenue);font-size:16px}
+.desliza::after{content:"";display:block;width:2px;height:clamp(14px,3vh,28px);margin:6px auto 0;background:var(--morado);transform-origin:top;animation:desliza 1.8s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes desliza{0%{transform:scaleY(0)}55%{transform:scaleY(1);transform-origin:top}56%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
 /* Enlaces a los simuladores */
 .simuladores{list-style:none;margin:clamp(28px,5vh,56px) 0 0;padding:0;display:grid;gap:12px;max-width:760px}
@@ -46,4 +55,4 @@ footer b{color:var(--tinta);font-weight:600}
 .tubo::after{content:"";display:block;height:100%;background:var(--morado);transform-origin:bottom;transform:scaleY(var(--avance))}
 .porcentaje{font:700 32px/1 var(--f-titulo);font-variant-numeric:tabular-nums}
 
-@media (prefers-reduced-motion:reduce){.carga{transition:none}}
+@media (prefers-reduced-motion:reduce){.carga,.boton{transition:none}.desliza::after{animation:none}}

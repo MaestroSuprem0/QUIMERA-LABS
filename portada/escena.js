@@ -1,34 +1,34 @@
-// Escena 3D de la portada: un solo canvas fijo detrás del HTML, con Carbonito en la Entrada.
+// Escena 3D de la portada: un solo canvas fijo detrás del HTML.
+// Las medidas del mundo son píxeles de pantalla: cada objeto se coloca encima de un elemento del HTML,
+// así la composición se cambia desde el CSS.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { crearCarbonito } from './carbonito.js';
 
 const RUTA_GLB = new URL('../assets/carbonito_web.glb', import.meta.url).href;
-const PESO_GLB = 1569156;   // bytes; se usa solo si el servidor no informa el tamaño
-const DISTANCIA = 4;        // de la cámara a Carbonito; fija, para que su perspectiva no cambie con la pantalla
-const AIRE = 1.12;          // margen alrededor de Carbonito dentro de su hueco
+const PESO_GLB = 1569156;                       // bytes; se usa solo si el servidor no informa el tamaño
+const FOV = 20;
+const MEDIDA_CARBONITO = { x: 0.9, y: 1.1 };    // con aire arriba para flotar y saltar
 
-const raiz = document.documentElement;
-const lienzo = document.getElementById('lienzo');
-const hueco = document.getElementById('hueco');
-const carga = document.getElementById('carga');
-const porcentaje = document.getElementById('porcentaje');
+const $ = id => document.getElementById(id);
+const raizHtml = document.documentElement;
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function mostrarAvance({ loaded, total }) {
   const avance = Math.min(loaded / (total || PESO_GLB), 1);
   const entero = Math.round(avance * 100);
-  carga.style.setProperty('--avance', avance);
-  carga.setAttribute('aria-valuenow', entero);
-  porcentaje.textContent = `${entero} %`;
+  $('carga').style.setProperty('--avance', avance);
+  $('carga').setAttribute('aria-valuenow', entero);
+  $('porcentaje').textContent = `${entero} %`;
 }
 
 async function iniciar() {
+  const lienzo = $('lienzo');
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-
   const escena = new THREE.Scene();
-  const camara = new THREE.PerspectiveCamera(20, 1, 0.1, 20);
-  camara.position.z = DISTANCIA;
+  const camara = new THREE.PerspectiveCamera(FOV);
 
   // Luz suave de ambiente (cielo blanco, suelo lila) y una luz principal arriba, del lado del logo.
   escena.add(new THREE.HemisphereLight(0xffffff, 0xcfc8ee, 1.7));
@@ -37,38 +37,65 @@ async function iniciar() {
   escena.add(principal);
 
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(RUTA_GLB, mostrarAvance);
-  const carbonito = gltf.scene;
-  carbonito.rotation.y = -Math.PI / 2;   // el modelo mira hacia +X; así mira a la cámara
-  escena.add(carbonito);
-  const medida = new THREE.Box3().setFromObject(carbonito).getSize(new THREE.Vector3());
+  const carbonito = crearCarbonito(gltf.scene, reducido);
+  escena.add(carbonito.raiz);
 
-  // Encuadra a Carbonito dentro de su hueco del HTML. Como el hueco sube con el scroll, él sube igual.
-  function dibujar() {
-    const ancho = lienzo.clientWidth, alto = lienzo.clientHeight;
-    const r = hueco.getBoundingClientRect();
-    const pixelesPorUnidad = Math.min(r.width / medida.x, r.height / medida.y) / AIRE;
-    camara.fov = THREE.MathUtils.radToDeg(2 * Math.atan(alto / pixelesPorUnidad / 2 / DISTANCIA));
-    // Corre la imagen para que el centro de la escena caiga en el centro del hueco.
-    camara.setViewOffset(ancho, alto, ancho / 2 - (r.left + r.width / 2), alto / 2 - (r.top + r.height / 2), ancho, alto);
+  let ancho = 1, alto = 1, sucio = true;
+  function medir() {
+    ancho = lienzo.clientWidth; alto = lienzo.clientHeight;
+    renderer.setSize(ancho, alto, false);
+    camara.aspect = ancho / alto;
+    camara.position.z = alto / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));   // 1 unidad = 1 píxel en z = 0
+    camara.near = camara.position.z * 0.3; camara.far = camara.position.z * 3;
+    camara.updateProjectionMatrix();
+    sucio = true;
+  }
+
+  // Pone un objeto centrado en un rectángulo de la pantalla, con el tamaño más grande que quepa.
+  function colocar(objeto, r, medida) {
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    objeto.position.set(cx - ancho / 2, alto / 2 - cy, 0);
+    objeto.scale.setScalar(Math.min(r.width / medida.x, r.height / medida.y));
+    return { cx, cy };
+  }
+
+  let centro = { cx: 0, cy: 0 };
+  function dibujar(dt) {
+    centro = colocar(carbonito.raiz, $('hueco').getBoundingClientRect(), MEDIDA_CARBONITO);
+    carbonito.actualizar(dt);
     renderer.render(escena, camara);
+    sucio = false;
   }
 
-  // Carbonito está quieto: solo se redibuja cuando algo cambia, como máximo una vez por cuadro.
-  let pendiente = 0;
-  function pedirDibujo() {
-    cancelAnimationFrame(pendiente);
-    pendiente = requestAnimationFrame(dibujar);
-  }
-  function ajustar() {
-    renderer.setSize(lienzo.clientWidth, lienzo.clientHeight, false);
-    dibujar();
-  }
-  addEventListener('scroll', pedirDibujo, { passive: true });
-  lienzo.addEventListener('webglcontextrestored', pedirDibujo);
-  const observador = new ResizeObserver(ajustar);   // ventana o textos cambian de tamaño
-  observador.observe(lienzo);
-  observador.observe(hueco);
-  ajustar();
+  // Cursor en computadora; último toque en celular.
+  const mirar = e => carbonito.mirar((e.clientX - centro.cx) / (ancho / 2), (e.clientY - centro.cy) / (alto / 2));
+  addEventListener('pointermove', mirar, { passive: true });
+  addEventListener('pointerdown', mirar, { passive: true });
+  addEventListener('pointerover', e => {
+    const boton = e.target.closest?.('a,button');
+    if (boton && !boton.contains(e.relatedTarget)) carbonito.saltar();
+  });
+  const rayo = new THREE.Raycaster();
+  addEventListener('click', e => {
+    if (e.target.closest('a,button')) return;
+    rayo.setFromCamera(new THREE.Vector2(e.clientX / ancho * 2 - 1, 1 - e.clientY / alto * 2), camara);
+    if (rayo.intersectObject(carbonito.malla).length) carbonito.feliz();
+  });
+
+  addEventListener('scroll', () => { sucio = true; }, { passive: true });
+  lienzo.addEventListener('webglcontextrestored', () => { sucio = true; });
+  new ResizeObserver(medir).observe(lienzo);
+  medir();
+  dibujar(0);
+
+  // El navegador detiene este bucle solo cuando la pestaña no se ve.
+  let antes = performance.now();
+  requestAnimationFrame(function cuadro(ahora) {
+    requestAnimationFrame(cuadro);
+    const dt = Math.min(Math.max(ahora - antes, 0) / 1000, 0.05);
+    antes = ahora;
+    if (sucio || carbonito.activo) dibujar(dt);
+  });
 }
 
 try {
@@ -76,6 +103,6 @@ try {
   performance.mark('carbonito-visible');   // para medir la carga desde la consola
 } catch (error) {
   console.error('No se pudo mostrar a Carbonito:', error);
-  raiz.classList.add('sin-3d');
+  raizHtml.classList.add('sin-3d');
 }
-raiz.classList.add('lista');
+raizHtml.classList.add('lista');
