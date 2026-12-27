@@ -74,8 +74,8 @@ section{min-height:80vh}
   .universos{grid-template:auto minmax(240px,1fr) auto auto/1fr;row-gap:10px}
   .universos h2,.puesto-equipo,.puesto-carbonito,.tarjetas,.mandos{grid-column:1}
   .universos h2{grid-row:1}.tarjetas{grid-row:3}.mandos{grid-row:4;margin-top:10px}
-  .puesto-equipo{grid-row:2;margin-left:24%}
-  .puesto-carbonito{grid-row:2;width:34%;height:62%;min-height:0}
+  .puesto-equipo{grid-row:2;margin-left:26%}
+  .puesto-carbonito{grid-row:2;width:30%;height:56%;min-height:0}
   .tarjeta p{margin-top:8px}.tarjeta .boton{margin-top:16px}
 }
 
