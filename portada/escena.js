@@ -6,10 +6,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { crearCarbonito } from './carbonito.js';
 import { crearEquipo } from './equipos.js';
+import { crearHistoria, cuadroFijo, tramo, TIEMPOS } from './historia.js';
 import { crearParticulas } from './particulas.js';
 import { universos, carrusel, alCambiar } from './universos.js';
 
 const RUTA_GLB = new URL('../assets/carbonito_web.glb', import.meta.url).href;
+const RUTA_MOLECULAS = new URL('./moleculas.json', import.meta.url).href;
 const PESO_GLB = 1569156;                       // bytes; se usa solo si el servidor no informa el tamaño
 const FOV = 20;
 const FONDO = 700;                              // píxeles detrás del plano principal, para las partículas
@@ -45,9 +47,15 @@ async function iniciar() {
   principal.position.set(-1.5, 2, 3);
   escena.add(principal);
 
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(RUTA_GLB, mostrarAvance);
+  const [gltf, moleculas] = await Promise.all([
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(RUTA_GLB, mostrarAvance),
+    fetch(RUTA_MOLECULAS).then(r => r.json()),
+  ]);
   const carbonito = crearCarbonito(gltf.scene, reducido);
   escena.add(carbonito.raiz);
+
+  const historia = crearHistoria(moleculas);
+  escena.add(historia.raiz);
 
   const particulas = crearParticulas(esCelular ? 45 : 90, renderer.getPixelRatio());
   escena.add(particulas.puntos);
@@ -64,7 +72,9 @@ async function iniciar() {
     }
     return vitrina.get(u.id);
   }
+  let cambioEnCamino = false;   // el visitante cambió de universo mientras el equipo venía de la historia
   alCambiar((nuevo, sentido) => {
+    cambioEnCamino = true;
     for (const v of vitrina.values()) if (v.presencia > 0) v.lado = -sentido;
     const entra = pedirEquipo(nuevo);
     if (entra.presencia === 0) entra.lado = sentido;
@@ -93,38 +103,95 @@ async function iniciar() {
     return { cx, cy };
   }
 
-  let centro = { cx: 0, cy: 0 }, puesto = null, aparicion = 1;
+  // Laboratorio de la historia: los equipos comparten escala (1 unidad = 1 cm) y piso.
+  // En pantallas anchas van en fila; en el celular, el arrastre de vapor arriba y los otros dos abajo.
+  function sitiosLaboratorio({ cx, cy, w, h }) {
+    const enFila = w > h, s = enFila ? Math.min(w / 150, h / 96) : Math.min(w / 82, h / 156);
+    const piso = cy - (enFila ? 48 : 78) * s;
+    return enFila
+      ? { s, titulacion: [cx - 55 * s, piso], 'arrastre-vapor': [cx + 4 * s, piso], soxhlet: [cx + 58 * s, piso] }
+      : { s, 'arrastre-vapor': [cx, piso + 100 * s], titulacion: [cx - 21 * s, piso], soxhlet: [cx + 22 * s, piso] };
+  }
+
+  const capitulos = [...document.querySelectorAll('.capitulo')].map(el => ({ el, de: +el.dataset.de, a: +el.dataset.a }));
+  const rect = id => $(id).getBoundingClientRect();
+  const mezclar = THREE.MathUtils.lerp;
+  let centro = { cx: 0, cy: 0 }, presentando = null, aparicion = 1, avance = 0;
+
   function dibujar(dt) {
-    const seccion = $('universos').getBoundingClientRect();
+    const entrada = rect('entrada'), tira = rect('historia'), escenario = rect('escenario'), lam = rect('lamina'), seccion = rect('universos');
     const cerca = seccion.top < alto && seccion.bottom > 0;
+    const llegada = acotar(-entrada.top / entrada.height);         // 0 en la entrada, 1 cuando la historia queda fija
+    const salida = acotar(-escenario.top / escenario.height);      // 0 mientras está fija, 1 cuando los universos llenan la pantalla
 
-    // Carbonito: en la entrada, o al costado de los universos presentando el equipo.
-    const nuevoPuesto = seccion.top < alto * 0.7 ? 'puesto-carbonito' : 'hueco';
-    if (nuevoPuesto !== puesto) {
-      if (puesto) { aparicion = reducido ? 1 : 0; carbonito.saltar(); }
-      puesto = nuevoPuesto;
-      carbonito.orientar(puesto === 'hueco' ? 0 : 0.55);
+    // Avance de la historia. Se suaviza un poco para que la rueda del mouse no dé tirones.
+    const real = acotar(-tira.top / (tira.height - escenario.height));
+    if (reducido) avance = cuadroFijo(real);
+    else if (Math.abs(real - avance) > 0.3 || Math.abs(real - avance) < 1e-4) avance = real;
+    else avance += (real - avance) * (1 - Math.exp(-9 * dt));
+    for (const c of capitulos) c.el.classList.toggle('activo', real >= c.de && real < c.a);
+    $('entrada').style.setProperty('--sale', llegada);
+
+    // Carbonito: en la entrada; baja con el visitante a la historia y se encoge hasta ser un átomo;
+    // reaparece al costado de los universos para presentar el equipo.
+    const presenta = seccion.top < alto * 0.7;
+    if (presenta !== presentando) {
+      if (presentando !== null) { aparicion = reducido ? 1 : 0; carbonito.saltar(); }
+      presentando = presenta;
+      carbonito.orientar(presenta ? 0.55 : 0);
     }
-    centro = colocar(carbonito.raiz, $(puesto).getBoundingClientRect(), MEDIDA_CARBONITO);
+    let sitio = rect(presenta ? 'puesto-carbonito' : 'hueco'), tamano = 1;
+    if (!presenta && llegada > 0) {
+      const k = suave(llegada), fija = lam.top - Math.max(escenario.top, 0);
+      sitio = { left: mezclar(sitio.left, lam.left, k), top: mezclar(sitio.top - entrada.top, fija, k), width: mezclar(sitio.width, lam.width, k), height: mezclar(sitio.height, lam.height, k) };
+      tamano = 1 - tramo(avance, ...TIEMPOS.encoger);
+    }
     aparicion = Math.min(1, aparicion + dt / 0.5);
-    carbonito.raiz.scale.multiplyScalar(Math.max(rebote(aparicion), 0.001));
-    carbonito.actualizar(dt);
-
-    // Equipos: el elegido entra por un lado y el anterior sale por el otro.
-    if (cerca) pedirEquipo(carrusel.actual);
-    const sitio = $('puesto-equipo').getBoundingClientRect();
-    for (const [id, v] of vitrina) {
-      const meta = cerca && id === universos[carrusel.actual].id ? 1 : 0;
-      v.presencia = reducido ? meta : acotar(v.presencia + Math.sign(meta - v.presencia) * dt / 0.8);
-      const { grupo } = v.equipo;
-      grupo.visible = v.presencia > 0;
-      if (!grupo.visible) continue;
-      const k = suave(v.presencia);
-      colocar(grupo, sitio, v.equipo.medida);
-      grupo.position.x += v.lado * (1 - k) * sitio.width * 0.9;
-      grupo.scale.multiplyScalar(0.35 + 0.65 * k);
-      v.equipo.animar(reducido ? 0 : dt);
+    if (presenta) tamano = rebote(aparicion);
+    carbonito.raiz.visible = tamano > 0.001;
+    if (carbonito.raiz.visible) {
+      centro = colocar(carbonito.raiz, sitio, MEDIDA_CARBONITO);
+      carbonito.raiz.scale.multiplyScalar(tamano);
+      carbonito.raiz.rotation.y = presenta ? 0 : (1 - tamano) * Math.PI * 2;
+      carbonito.actualizar(dt);
     }
+
+    // Equipos. Se construyen de a uno por cuadro, poco antes de necesitarse.
+    if (cerca) pedirEquipo(carrusel.actual);
+    if (avance > 0.5) { const falta = universos.findIndex(u => TIEMPOS.armado[u.id] && !vitrina.has(u.id)); if (falta >= 0) pedirEquipo(falta); }
+    if (salida === 0 || salida === 1) cambioEnCamino = false;
+    const enHistoria = salida < 1 && !cambioEnCamino;
+    const lamina = { cx: lam.left + lam.width / 2 - ancho / 2, cy: alto / 2 - (lam.top + lam.height / 2), w: lam.width, h: lam.height };
+    const lab = sitiosLaboratorio(lamina), puestoEquipo = rect('puesto-equipo');
+    let sitioVaso = null;
+    for (const [id, v] of vitrina) {
+      const { grupo, medida } = v.equipo, elegido = id === universos[carrusel.actual].id;
+      let armado = 1;
+      if (enHistoria) {
+        armado = TIEMPOS.armado[id] ? tramo(avance, ...TIEMPOS.armado[id]) : 0;
+        v.presencia = elegido && armado === 1 ? 1 : 0;
+      } else {
+        const meta = cerca && elegido ? 1 : 0;
+        v.presencia = reducido ? meta : acotar(v.presencia + Math.sign(meta - v.presencia) * dt / 0.8);
+      }
+      grupo.visible = enHistoria ? armado > 0 : v.presencia > 0;
+      if (!grupo.visible) continue;
+
+      const k = enHistoria ? 1 : suave(v.presencia);
+      colocar(grupo, puestoEquipo, medida);
+      grupo.position.x += v.lado * (1 - k) * puestoEquipo.width * 0.9;
+      grupo.scale.multiplyScalar(0.35 + 0.65 * k);
+      if (enHistoria) {
+        // Del laboratorio a su universo: el elegido viaja con el scroll; los demás se van con la historia.
+        const viaje = elegido ? suave(salida) : 0, [x, piso] = lab[id];
+        grupo.position.set(mezclar(x, grupo.position.x, viaje), mezclar(piso + v.equipo.alturaCentro * lab.s, grupo.position.y, viaje), 0);
+        grupo.scale.setScalar(mezclar(lab.s, grupo.scale.x, viaje));
+      }
+      v.equipo.armar(armado);
+      v.equipo.animar(reducido ? 0 : dt);
+      if (enHistoria && v.equipo.receptor) sitioVaso = { posicion: v.equipo.receptor.getWorldPosition(new THREE.Vector3()), escala: grupo.scale.x };
+    }
+    historia.actualizar(avance, reducido ? 0 : dt, lamina, sitioVaso);
 
     // Las partículas van al fondo, detrás de todo; se agrandan lo justo para compensar la distancia.
     const lejos = 1 + FONDO / camara.position.z;
@@ -152,6 +219,7 @@ async function iniciar() {
   addEventListener('scroll', () => { sucio = true; }, { passive: true });
   lienzo.addEventListener('webglcontextrestored', () => { sucio = true; });
   new ResizeObserver(medir).observe(lienzo);
+  raizHtml.classList.add('con-3d');   // activa la historia fija en el CSS
   medir();
   dibujar(0);
 

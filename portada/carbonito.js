@@ -42,7 +42,7 @@ export function crearCarbonito(modelo, reducido) {
 
   const burbujas = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10),
     new THREE.MeshStandardMaterial({ color: 0x8f7bff, roughness: 0.15, transparent: true, opacity: 0.72 }), BURBUJAS);
-  burbujas.frustumCulled = false;
+  burbujas.frustumCulled = false; burbujas.visible = false;
   const estado = Array.from({ length: BURBUJAS }, () => ({ vida: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0 }));
   const matriz = new THREE.Matrix4(), boca = new THREE.Vector3();
   raiz.add(burbujas);

@@ -12,8 +12,8 @@ const acotar = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 /* ===== Materiales del estilo ilustrado: sombreado toon de 3 tonos, contorno y vidrio dibujado ===== */
 const tonos = new THREE.DataTexture(new Uint8Array([80, 165, 255]), 3, 1, THREE.RedFormat);
 tonos.minFilter = tonos.magFilter = THREE.NearestFilter; tonos.needsUpdate = true;
-const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: tonos, ...extra });
-const liquido = (color, opacity = 0.82) => toon(color, { transparent: true, opacity, side: THREE.DoubleSide });
+export const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: tonos, ...extra });
+export const liquido = (color, opacity = 0.82) => toon(color, { transparent: true, opacity, side: THREE.DoubleSide });
 const plano = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1 });
 const TINTA = new THREE.Color(0x15212C);
 const vidrio = new THREE.ShaderMaterial({
@@ -32,7 +32,7 @@ const M = {
 };
 
 /* ===== Taller: herramientas para construir piezas dentro de un equipo ===== */
-function taller() {
+export function taller() {
   const contorno = new THREE.ShaderMaterial({
     uniforms: { c: { value: TINTA }, t: { value: 0.11 } }, side: THREE.BackSide,
     vertexShader: 'uniform float t; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * t, 1.0); }',
@@ -80,9 +80,9 @@ function taller() {
 }
 
 const caja = (w, h, d, r = 0.35) => new RoundedBoxGeometry(w, h, d, 3, r);
-const torno = (puntos, lados = 40) => new THREE.LatheGeometry(puntos.map(p => new V2(...p)), lados);
+export const torno = (puntos, lados = 40) => new THREE.LatheGeometry(puntos.map(p => new V2(...p)), lados);
 // Líquido entre dos alturas de un recipiente cuyo radio depende de la altura
-function relleno(radio, y0, y1, n = 18) {
+export function relleno(radio, y0, y1, n = 18) {
   const p = [[0, y0]];
   for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n; p.push([Math.max(0.03, radio(y)), y]); }
   p.push([0, y1]); return torno(p, 36);
@@ -302,7 +302,7 @@ export function crearEquipo(id, acento) {
   let tiempo = 0;
 
   return {
-    grupo, medida: datos.medida, receptor: datos.receptor,
+    grupo, medida: datos.medida, alturaCentro: datos.centro[1], receptor: datos.receptor,
     animar(dt) {
       tiempo += dt;
       eje.rotation.y = datos.vaiven * Math.sin(tiempo * 0.4);     // va y vuelve: así la varilla nunca tapa el vidrio
@@ -312,6 +312,7 @@ export function crearEquipo(id, acento) {
     /** Arma el equipo pieza por pieza: 0 vacío, 1 completo. */
     armar(k) {
       partes.forEach((p, i) => {
+        if (p === datos.receptor) { p.visible = k >= 1; return; }   // en la historia, su lugar lo ocupa el vaso que llega
         const x = acotar((k * (partes.length + 1) - i) / 2), y = 1 - (1 - x) ** 3;
         p.visible = x > 0; p.position.y = alturas[i] + (1 - y) * datos.medida.y * 0.45; p.scale.setScalar(0.5 + 0.5 * y);
       });

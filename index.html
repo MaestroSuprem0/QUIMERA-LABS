@@ -54,8 +54,47 @@
     <p class="desliza" aria-hidden="true">Desliza</p>
   </section>
 
-  <section id="atomo">
-    <h2>Del átomo al laboratorio</h2>
+  <!-- Historia con scroll. data-de y data-a: tramo del avance (0 a 1) en que se lee cada texto; los tiempos 3D están en historia.js. -->
+  <section class="historia" id="historia" aria-labelledby="titulo-historia">
+    <div class="escenario" id="escenario">
+      <div class="capitulos">
+        <article class="capitulo activo" data-de="0" data-a=".13">
+          <h2 id="titulo-historia">Del átomo al laboratorio</h2>
+          <p>Todo lo que hay en un laboratorio, incluso Carbonito, está hecho de átomos. Baja y míralo de cerca.</p>
+        </article>
+        <article class="capitulo" data-de=".13" data-a=".31">
+          <h3>Un átomo de carbono</h3>
+          <p>En el núcleo, 6 protones y 6 neutrones. Alrededor, 6 electrones: 2 en la primera capa y 4 en la segunda.</p>
+          <ul class="leyenda"><li style="--c:#E5484D">Protón</li><li style="--c:#9AA3B5">Neutrón</li><li style="--c:#4830CC">Electrón</li></ul>
+          <p class="nota">Modelo de Bohr simplificado: los electrones no giran en órbitas reales.</p>
+        </article>
+        <article class="capitulo" data-de=".31" data-a=".42">
+          <h3>Metano, CH<sub>4</sub></h3>
+          <p>Con sus 4 electrones externos, el carbono forma 4 enlaces. Si los usa con 4 hidrógenos, resulta el metano.</p>
+          <ul class="leyenda"><li style="--c:#454B57">Carbono</li><li style="--c:#fff">Hidrógeno</li></ul>
+        </article>
+        <article class="capitulo" data-de=".42" data-a=".54">
+          <h3>Etanol, C<sub>2</sub>H<sub>6</sub>O</h3>
+          <p>Un carbono más y un oxígeno cambian todo: ahora es un alcohol, un disolvente común en el laboratorio.</p>
+          <ul class="leyenda"><li style="--c:#454B57">Carbono</li><li style="--c:#fff">Hidrógeno</li><li style="--c:#E0332E">Oxígeno</li></ul>
+        </article>
+        <article class="capitulo" data-de=".54" data-a=".675">
+          <h3>1,8-cineol, C<sub>10</sub>H<sub>18</sub>O</h3>
+          <p>Es el principal componente del aceite esencial de eucalipto, el que separas en la destilación por arrastre de vapor.</p>
+          <p class="nota">Formas 3D reales de PubChem (CID 297, 702 y 2758).</p>
+        </article>
+        <article class="capitulo" data-de=".675" data-a=".825">
+          <h3>De moléculas a una gota</h3>
+          <p>Una sola gota de cineol reúne unas 1,8 × 10<sup>20</sup> moléculas. Como casi no se mezcla con el agua y es menos denso, flota.</p>
+        </article>
+        <article class="capitulo" data-de=".825" data-a="2">
+          <h3>Y el laboratorio se arma</h3>
+          <p>Pieza por pieza aparecen la titulación, el arrastre de vapor y el Soxhlet. Sigue bajando y elige tu universo.</p>
+        </article>
+      </div>
+      <!-- Lámina: el espacio donde escena.js dibuja la historia. -->
+      <div class="lamina" id="lamina"></div>
+    </div>
   </section>
 
   <section class="universos" id="universos">
