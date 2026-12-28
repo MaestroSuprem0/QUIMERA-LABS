@@ -7,7 +7,7 @@ export const universos = [
     ruta: 'titulacion/',
     aprendes: 'Lees el menisco, titulas hasta el viraje de la fenolftaleína y calculas la concentración de la muestra.',
     dificultad: 1,                         // 1 básica, 2 intermedia, 3 avanzada
-    colores: { claro: '#FFF1F7', fondo: '#F8BAD5', acento: '#E8458B', oscuro: '#A81C58' },
+    colores: { claro: '#FFF5EB', fondo: '#FFC48A', acento: '#FF7A1A', oscuro: '#9A3A00' },
     particula: 'gotas',                    // gotas, vapor o burbujas
     icono: '<path d="M12 3v11M9 3h6v9l-3 3-3-3zM8 21h8l-2.6-4h-2.8z"/>',
   },
@@ -17,7 +17,7 @@ export const universos = [
     ruta: 'arrastre-vapor/',
     aprendes: 'Descubres por qué la mezcla destila bajo 100 °C y separas el aceite esencial en el embudo.',
     dificultad: 2,
-    colores: { claro: '#F0FAF3', fondo: '#A5D6BC', acento: '#3E8E6B', oscuro: '#1D5C42' },
+    colores: { claro: '#EFFBF4', fondo: '#93DDB7', acento: '#1FA971', oscuro: '#0B5C3B' },
     particula: 'vapor',
     icono: '<circle cx="8" cy="16" r="5"/><path d="M8 11V6h4l8 7M5 3c1 1-1 2 0 3M17 18h5v3h-5z"/>',
   },
@@ -27,16 +27,17 @@ export const universos = [
     ruta: 'soxhlet/',
     aprendes: 'Observas los ciclos del sifón y determinas el porcentaje de grasa de una semilla por gravimetría.',
     dificultad: 3,
-    colores: { claro: '#FFF8E8', fondo: '#F4CC7F', acento: '#E0A43A', oscuro: '#774A04' },
+    colores: { claro: '#FFFBE8', fondo: '#FBDD6A', acento: '#EDB200', oscuro: '#664A00' },
     particula: 'burbujas',
     icono: '<path d="M10 2h5v13h-5zM10 13H7V7H5v9h5M12.5 15v1"/><circle cx="12.5" cy="19" r="3"/>',
   },
 ];
 
-const DIFICULTADES = ['', 'Básica', 'Intermedia', 'Avanzada'];
-const FONDO_BASE = { claro: '#FBFAFF', fondo: '#E4DFF8' };
-
 const $ = id => document.getElementById(id);
+const DIFICULTADES = ['', 'Básica', 'Intermedia', 'Avanzada'];
+// Fondos de las otras secciones: la entrada usa el azul noche del logo y la historia, el azul claro de la ACS.
+const FONDOS = { entrada: { pintura: getComputedStyle($('telon')).backgroundImage }, historia: { claro: '#FFFFFF', fondo: '#D3DEFF' } };
+
 const dos = n => String(n).padStart(2, '0');
 const total = universos.length;
 const oyentes = [];
@@ -64,18 +65,18 @@ const seccion = $('universos'), telon = $('telon');
 const tarjetas = [...$('tarjetas').children], puntos = [...$('puntos').children], imagenes = [...$('puesto-equipo').children];
 
 // El color nuevo se expande desde el centro, como un indicador al caer la gota.
-let colorActual = FONDO_BASE;
+let colorActual = FONDOS.entrada, zona = 'entrada';
+const pintura = c => c.pintura ?? `radial-gradient(circle at 50% 42%,${c.claro},${c.fondo} 85%)`;
 function extender(color) {
   if (color === colorActual) return;
   const onda = telon.firstElementChild;
-  telon.style.setProperty('--claro', colorActual.claro); telon.style.setProperty('--borde', colorActual.fondo);
-  onda.style.setProperty('--claro', color.claro); onda.style.setProperty('--borde', color.fondo);
+  telon.style.background = pintura(colorActual); onda.style.background = pintura(color);
   colorActual = color;
   onda.classList.remove('avanza'); void onda.offsetWidth; onda.classList.add('avanza');
 }
 
 function pintar() {
-  const { actual, sentido, enVista } = carrusel;
+  const { actual, sentido } = carrusel;
   tarjetas.forEach((t, i) => {
     t.classList.toggle('activa', i === actual);
     t.inert = i !== actual;
@@ -83,7 +84,7 @@ function pintar() {
   });
   puntos.forEach((p, i) => p.setAttribute('aria-current', i === actual));
   imagenes.forEach((m, i) => m.classList.toggle('activa', i === actual));
-  extender(enVista ? universos[actual].colores : FONDO_BASE);
+  extender(FONDOS[zona] ?? universos[actual].colores);
 }
 
 export function irA(indice, sentido = indice > carrusel.actual ? 1 : -1) {
@@ -118,6 +119,20 @@ seccion.addEventListener('touchend', e => {
   toque = null;
 }, { passive: true });
 
-// El fondo toma el color del universo cuando la sección cruza el centro de la pantalla.
-new IntersectionObserver(([e]) => { carrusel.enVista = e.isIntersecting; pintar(); }, { rootMargin: '-50% 0px -50% 0px' }).observe(seccion);
+// El fondo toma el color de la sección que cruza una línea de la pantalla (en % desde arriba).
+// Al bajar, la historia se aclara antes de que asome su texto, y el color del universo entra cuando
+// el video ya la tapó.
+const vigilar = (linea, ...ids) => {
+  const vigia = new IntersectionObserver(cambios => {
+    for (const { target, isIntersecting } of cambios) {
+      if (isIntersecting) zona = target.id === 'viaje' ? 'universos' : target.id;
+      if (target === seccion) carrusel.enVista = isIntersecting;
+    }
+    pintar();
+  }, { rootMargin: `-${linea}% 0px -${100 - linea}% 0px` });
+  for (const id of ids) vigia.observe($(id));
+};
+vigilar(65, 'entrada', 'historia');
+vigilar(10, 'historia', 'viaje');
+vigilar(50, 'universos');
 pintar();

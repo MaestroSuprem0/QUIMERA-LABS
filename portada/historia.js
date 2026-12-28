@@ -15,7 +15,9 @@ export const TIEMPOS = {
   moleculas: [[0.31, 0.38], [0.42, 0.49], [0.54, 0.62]],       // metano, etanol, cineol
   vaso: [0.66, 0.72], lluvia: [0.69, 0.81],
   mudanza: [0.82, 0.88],                                       // el vaso viaja a su sitio en el equipo
-  armado: { 'arrastre-vapor': [0.83, 0.95], titulacion: [0.86, 0.97], soxhlet: [0.88, 0.99] },
+  // Carbonito entra por la derecha y cada equipo se arma cuando él pasa por delante
+  visita: [0.84, 0.985],
+  armado: { soxhlet: [0.845, 0.905], 'arrastre-vapor': [0.87, 0.945], titulacion: [0.915, 0.985] },
 };
 // Con movimiento reducido, cada capítulo es una imagen fija tomada en su mejor momento.
 const FIJOS = [[0.1, 0], [0.31, 0.27], [0.42, 0.4], [0.54, 0.51], [0.67, 0.64], [0.82, 0.775], [2, 1]];
@@ -24,7 +26,6 @@ export const cuadroFijo = p => FIJOS.find(([hasta]) => p < hasta)[1];
 // Colores CPK: carbono gris oscuro, hidrógeno blanco, oxígeno rojo
 const CPK = { C: 0x454B57, H: 0xFFFFFF, O: 0xE0332E }, RADIO = { C: 0.46, H: 0.31, O: 0.45 };
 const PASOS = ['metano', 'etanol', 'cineol'];
-const ANCHO_MOLECULA = [3.4, 3.9, 6, 8.6];                     // Å que deben caber en la lámina en cada paso
 const GOTAS = 9;
 
 export function crearHistoria(datos) {
@@ -38,21 +39,22 @@ export function crearHistoria(datos) {
     /** cx, cy, w, h: centro y tamaño de la lámina en unidades de la escena. sitio: dónde termina el vaso. */
     actualizar(p, dt, { cx, cy, w, h }, sitio) {
       tiempo += dt;
-      const lado = Math.min(w, h);
+      const lado = Math.min(w, h), vertical = h > w;             // en el celular la lámina es más alta que ancha
+      const llena = vertical ? 0.94 : 0.8;                       // parte de la lámina que ocupan las moléculas
       raiz.visible = p > TIEMPOS.atomo[0] && p < 1;
       if (!raiz.visible) return;
 
       // Capítulo 1: átomo de carbono
       const a = tramo(p, ...TIEMPOS.atomo) * (1 - tramo(p, ...TIEMPOS.salirAtomo));
       atomo.grupo.visible = a > 0;
-      atomo.grupo.position.set(cx, cy, 0); atomo.grupo.scale.setScalar(Math.max(a * lado * 0.43, 0.001));
-      atomo.actualizar(tiempo, tramo(p, 0.11, 0.2));
+      atomo.grupo.position.set(cx, cy, 0); atomo.grupo.scale.setScalar(Math.max(a * lado * (vertical ? 0.46 : 0.43), 0.001));
+      atomo.actualizar(tiempo, tramo(p, 0.11, 0.2), vertical);
 
       // Capítulo 2: moléculas. f vale 0 en el átomo suelto, 1 metano, 2 etanol, 3 cineol.
       const f = TIEMPOS.moleculas.reduce((s, [x, y]) => s + acotar((p - x) / (y - x)), 0);
       const cae = tramo(p, TIEMPOS.lluvia[0] - 0.01, TIEMPOS.lluvia[0] + 0.05);
-      const i = Math.min(2, Math.floor(f)), anchoVisible = THREE.MathUtils.lerp(ANCHO_MOLECULA[i], ANCHO_MOLECULA[i + 1], suave(f - i));
-      const escalaVaso = h * 0.5 / 9.3, escalaMini = escalaVaso * 0.34;
+      const i = Math.min(2, Math.floor(f)), anchoVisible = THREE.MathUtils.lerp(molecula.anchos[i], molecula.anchos[i + 1], suave(f - i)) / llena;
+      const escalaVaso = vertical ? Math.min(h * 0.58 / 9.3, w * 0.84 / 8) : h * 0.5 / 9.3, escalaMini = escalaVaso * 0.34;
       molecula.grupo.visible = f > 0 && cae < 1;
       if (molecula.grupo.visible) {
         molecula.grupo.position.set(cx, cy + cae * h * 0.36, 0);
@@ -93,7 +95,7 @@ function crearAtomo() {
     if (vistos.has(clave)) continue;
     mk(nucleon, vistos.size % 2 ? neutron : proton, nucleo, { pos: p }); vistos.add(clave);
   }
-  const electron = new THREE.SphereGeometry(0.06, 20, 14), matElectron = toon(0x4830CC), matOrbita = new THREE.MeshBasicMaterial({ color: 0x4830CC, transparent: true, opacity: 0.45 });
+  const electron = new THREE.SphereGeometry(0.06, 20, 14), matElectron = toon(0xF8CD31), matOrbita = new THREE.MeshBasicMaterial({ color: 0x412BFD, transparent: true, opacity: 0.6 });
   const capas = [{ r: 0.52, n: 2, rot: [1.15, 0.35, 0], v: 1.5 }, { r: 1, n: 4, rot: [1.25, -0.3, 0], v: 0.8 }].map(c => {
     const plano = new THREE.Group(), giro = new THREE.Group(); plano.rotation.set(...c.rot); plano.add(giro); eje.add(plano);
     plano.add(new THREE.Mesh(new THREE.TorusGeometry(c.r, 0.007, 8, 128), matOrbita));
@@ -102,10 +104,11 @@ function crearAtomo() {
   });
   return {
     grupo,
-    actualizar(t, abre) {
+    /** abre: 0 sin capas, 1 completas. vertical: órbitas más de frente, para llenar una lámina alta. */
+    actualizar(t, abre, vertical) {
       nucleo.rotation.set(t * 0.3, t * 0.5, 0);
       eje.rotation.y = Math.sin(t * 0.25) * 0.25;
-      capas.forEach((c, i) => { c.giro.rotation.z = t * c.v; c.plano.scale.setScalar(Math.max(0.001, acotar(abre * 1.5 - i * 0.5))); });
+      capas.forEach((c, i) => { c.giro.rotation.z = t * c.v; c.plano.rotation.x = c.rot[0] - (vertical ? 0.55 : 0); c.plano.scale.setScalar(Math.max(0.001, acotar(abre * 1.5 - i * 0.5))); });
       contorno.uniforms.t.value = 1.2 / grupo.scale.x;
     },
   };
@@ -124,6 +127,9 @@ function crearMolecula(datos) {
   });
   // Paso 0: solo el carbono del átomo, en el centro
   pasos.unshift({ pos: puestos.map((_, i) => i === 0 ? new THREE.Vector3() : null), enlaces: [] });
+  // Ancho que barre cada molécula al girar, en Å; el carbono suelto usa el mismo que el metano
+  const anchos = pasos.map(({ pos }) => 2 * Math.max(...pos.map((v, i) => v ? Math.hypot(v.x, v.z) + RADIO[puestos[i].e] : 0)));
+  anchos[0] = anchos[1];
   // Los átomos que todavía no están esperan lejos, en la dirección por la que van a llegar
   const lejos = puestos.map((_, i) => { const p = pasos.find(s => s.pos[i]).pos[i].clone(); return p.setLength(Math.max(p.length(), 0.5) + 3.5); });
 
@@ -143,7 +149,7 @@ function crearMolecula(datos) {
   const NADA = new THREE.Matrix4().makeScale(0, 0, 0);
 
   return {
-    grupo,
+    grupo, anchos,
     actualizar(f) {
       const i = Math.min(2, Math.floor(f)), k = f - i, de = pasos[i], a = pasos[i + 1];
       puestos.forEach(({ e }, n) => {

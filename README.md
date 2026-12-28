@@ -26,8 +26,8 @@ Cada equipo tiene tres modos:
 
 ```
 index.html              portada
-portada/                escena 3D, historia, universos y estilos de la portada
-assets/                 Carbonito (.glb) e imágenes
+portada/                escena 3D, historia, video, universos y estilos de la portada
+assets/                 logo, Carbonito (.glb), video del recorrido e imágenes
 titulacion/index.html   Equipo 01
 arrastre-vapor/index.html  Equipo 02
 soxhlet/index.html      Equipo 03

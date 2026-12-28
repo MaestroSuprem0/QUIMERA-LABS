@@ -1,4 +1,4 @@
-// Carbonito vivo: flota, mira al cursor, salta, da vueltas y suelta burbujas.
+// Carbonito vivo: flota, mira al cursor, salta, camina a saltitos, da vueltas y suelta burbujas.
 // No tiene esqueleto: todo es posición, rotación y escala del cuerpo entero.
 import * as THREE from 'three';
 
@@ -9,6 +9,7 @@ const CABECEO_MAX = THREE.MathUtils.degToRad(10);
 const DESCANSO = 4;                                             // segundos sin cursor antes de volver al frente
 const GRAVEDAD = 5.2;                                           // unidades/s²; Carbonito mide 0,98
 const BURBUJAS = 18;
+const COLORES = [0x412BFD, 0xF8CD31, 0x1FA971, 0xFF7A1A];       // azul, amarillo, verde y naranja de la página
 
 const limitar = (x, a, b) => Math.max(a, Math.min(b, x));
 // Acercamiento suave que no depende de los cuadros por segundo.
@@ -41,7 +42,8 @@ export function crearCarbonito(modelo, reducido) {
   raiz.add(sombra);
 
   const burbujas = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10),
-    new THREE.MeshStandardMaterial({ color: 0x8f7bff, roughness: 0.15, transparent: true, opacity: 0.72 }), BURBUJAS);
+    new THREE.MeshStandardMaterial({ roughness: 0.15, transparent: true, opacity: 0.8 }), BURBUJAS);
+  for (let i = 0; i < BURBUJAS; i++) burbujas.setColorAt(i, new THREE.Color(COLORES[i % COLORES.length]));
   burbujas.frustumCulled = false; burbujas.visible = false;
   const estado = Array.from({ length: BURBUJAS }, () => ({ vida: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0 }));
   const matriz = new THREE.Matrix4(), boca = new THREE.Vector3();
@@ -49,7 +51,9 @@ export function crearCarbonito(modelo, reducido) {
 
   let tiempo = 0, ultimoMovimiento = -DESCANSO;
   let miraX = 0, miraY = 0;                        // hacia dónde está el cursor, de -1 a 1
-  let giro = 0, cabeceo = 0, frente = 0;           // frente: hacia dónde mira cuando nadie lo distrae
+  let giro = 0, cabeceo = 0;
+  let frente = 0, frenteMeta = 0;                  // hacia dónde mira cuando nadie lo distrae
+  let paso = 0, ladeo = 0;                         // saltito al caminar e inclinación del cuerpo
   let altura = 0, subida = 0, agachado = 0;        // salto
   let estirar = 0, vEstirar = 0;                   // resorte de aplastar y estirar
   let vuelta = 1, porSoltar = 0;                   // vuelta feliz y burbujas pendientes
@@ -67,7 +71,12 @@ export function crearCarbonito(modelo, reducido) {
     /** nx, ny: posición del cursor respecto a Carbonito, de -1 a 1. */
     mirar(nx, ny) { miraX = limitar(nx, -1, 1); miraY = limitar(ny, -1, 1); ultimoMovimiento = tiempo; },
     /** Ángulo base: 0 mira al visitante; positivo, hacia la derecha de la pantalla. */
-    orientar(angulo) { frente = angulo; },
+    orientar(angulo) { frenteMeta = angulo; },
+    /** Saltito al caminar: altura en unidades del modelo y hacia dónde se inclina (-1 izquierda, 1 derecha). */
+    caminar(alturaPaso, sentido) {
+      if (paso > 0.03 && alturaPaso <= 0.03) vEstirar -= 1.6;     // se aplasta un poco al pisar
+      paso = alturaPaso; ladeo = sentido;
+    },
     feliz() {
       if (reducido) return saltar();
       if (vuelta < 1) return;
@@ -85,7 +94,7 @@ export function crearCarbonito(modelo, reducido) {
         subida -= GRAVEDAD * dt; altura += subida * dt;
         if (altura <= 0) { altura = 0; subida = 0; vEstirar -= 3; }
       }
-      if (reducido) { cuerpo.position.y = PISO + altura; cuerpo.rotation.y = frente; sombra.material.opacity = 1; return; }
+      if (reducido) { cuerpo.position.y = PISO + altura; cuerpo.rotation.y = frenteMeta; sombra.material.opacity = 1; return; }
 
       vEstirar += (-620 * (estirar - (agachado > 0 ? -0.1 : 0)) - 26 * vEstirar) * dt;
       estirar = limitar(estirar + vEstirar * dt, -0.2, 0.2);
@@ -94,16 +103,17 @@ export function crearCarbonito(modelo, reducido) {
       // Mirada
       const solo = tiempo - ultimoMovimiento > DESCANSO;
       const rapidez = solo ? 1.6 : 6;
-      giro = suavizar(giro, frente + (solo ? 0 : miraX * GIRO_MAX), rapidez, dt);
+      frente = suavizar(frente, frenteMeta, 7, dt);
+      giro = suavizar(giro, solo ? 0 : miraX * GIRO_MAX, rapidez, dt);
       cabeceo = suavizar(cabeceo, solo ? 0 : miraY * CABECEO_MAX, rapidez, dt);
       if (vuelta < 1) vuelta = Math.min(1, vuelta + dt / 0.95);
       const v = vuelta < 0.5 ? 4 * vuelta ** 3 : 1 - (-2 * vuelta + 2) ** 3 / 2;
 
       // Flotar: ciclo de 3 s y un balanceo más lento
       const flote = 0.02 + 0.02 * Math.sin(tiempo * Math.PI * 2 / 3);
-      const h = flote + altura;
+      const h = flote + altura + paso;
       cuerpo.position.y = PISO + h;
-      cuerpo.rotation.set(cabeceo, giro + v * Math.PI * 2, 0.02 * Math.sin(tiempo * Math.PI / 3));
+      cuerpo.rotation.set(cabeceo, frente + giro + v * Math.PI * 2, 0.02 * Math.sin(tiempo * Math.PI / 3) - 0.5 * paso * ladeo);
       cuerpo.scale.set(anchoXZ, alto, anchoXZ);
       sombra.scale.setScalar(1 - h * 1.3);
       sombra.material.opacity = 1 - h * 2.2;
@@ -137,7 +147,7 @@ export function crearCarbonito(modelo, reducido) {
 function texturaSombra() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d'), d = g.createRadialGradient(64, 64, 6, 64, 64, 64);
-  d.addColorStop(0, 'rgba(58,44,140,.42)'); d.addColorStop(0.55, 'rgba(58,44,140,.22)'); d.addColorStop(1, 'rgba(58,44,140,0)');
+  d.addColorStop(0, 'rgba(7,18,66,.46)'); d.addColorStop(0.55, 'rgba(7,18,66,.24)'); d.addColorStop(1, 'rgba(7,18,66,0)');
   g.fillStyle = d; g.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
