@@ -28,7 +28,8 @@ Autor: Isai Severiano Felix Sopla · ACS UNMSM Student Chapter. Llámame SFS.
 
 ## Diseño
 - Tres ideas combinadas: A) universos de color, uno por simulador; B) Carbonito vivo; C) historia con scroll "del átomo al laboratorio".
-- Colores por universo (aproximados, se ajustan): titulación rosa fenolftaleína #E8458B, arrastre de vapor verde eucalipto #3E8E6B, Soxhlet ámbar #E0A43A. Marca: el morado de las gafas de Carbonito.
+- Marca: logo metálico plata, azul y dorado (assets/logo.svg para fondos oscuros, assets/logo-claro.svg para claros) sobre azul noche #071748. Azul #412BFD y amarillo #F8CD31, tomados de acs.org.
+- Colores por universo: titulación naranja #FF7A1A (su líquido sigue rosado, por la fenolftaleína), arrastre de vapor verde #1FA971, Soxhlet amarillo #EDB200.
 - Fuentes de Google Fonts: Space Grotesk para títulos y Fredoka para textos amigables.
 - Un solo canvas WebGL fijo detrás de las secciones HTML.
 - Respeta prefers-reduced-motion y ten una versión sin WebGL.

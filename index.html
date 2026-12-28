@@ -6,7 +6,7 @@
 <title>QUIMERA LABS</title>
 <meta name="author" content="Isai Severiano Felix Sopla">
 <meta name="description" content="Equipos de laboratorio de química en 3D: explóralos, ármalos y opéralos antes de entrar al laboratorio.">
-<meta name="theme-color" content="#E4DFF8">
+<meta name="theme-color" content="#071748">
 <link rel="canonical" href="https://maestrosuprem0.github.io/QUIMERA-LABS/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_PE">
@@ -19,7 +19,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Carbonito, el castor químico de QUIMERA LABS, junto al nombre del proyecto">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M13 3h6v9l8 14a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l8-14z' fill='%234830CC'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A2468'/%3E%3Cpath d='M10.500 6h9l4.500 8-4.500 8h-9L6 14z' fill='none' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M17.500 18l5 8.500' stroke='%23F8CD31' stroke-width='3.500' stroke-linecap='round'/%3E%3C/svg%3E">
 
 <!-- Three.js 0.160, la misma versión que usan los simuladores. El importmap va antes que cualquier módulo. -->
 <script type="importmap">
@@ -40,11 +40,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap">
 <link rel="stylesheet" href="portada/estilos.css">
-<noscript><style>.carga,.mandos{display:none!important}.hueco .fija{display:block!important}</style></noscript>
+<noscript><style>.historia,.universos{background:#fff}.carga,.mandos{display:none!important}.hueco .fija{display:block!important}</style></noscript>
 <!-- Reserva desde el inicio la altura de la historia; si el 3D falla, se cambia por sin-3d. -->
 <script>document.documentElement.classList.add('con-3d')</script>
-<!-- El carrusel no depende de Three.js: funciona aunque el 3D falle. -->
+<!-- El carrusel y el video no dependen de Three.js: funcionan aunque el 3D falle. -->
 <script type="module" src="portada/universos.js"></script>
+<script type="module" src="portada/viaje.js"></script>
 <!-- onerror: si Three.js no llega desde internet, se quita la pantalla de carga y la página queda usable. -->
 <script type="module" src="portada/escena.js" onerror="document.documentElement.className='lista sin-3d'"></script>
 </head>
@@ -61,7 +62,7 @@
 
 <main>
   <section class="entrada" id="entrada">
-    <h1>QUIMERA LABS</h1>
+    <h1><img src="assets/logo.svg" alt="QUIMERA LABS" width="1024" height="562" fetchpriority="high"></h1>
     <p class="siglas">Química, Innovación, Modelado, Experimentación, Recursos, Aprendizaje</p>
     <!-- Hueco donde escena.js encuadra a Carbonito: para moverlo o agrandarlo se cambia el CSS de este div. -->
     <div class="hueco" id="hueco" role="img" aria-label="Carbonito, un castor químico con bata de la ACS, gafas moradas y un tubo de ensayo en la mano">
@@ -83,7 +84,7 @@
         <article class="capitulo" data-de=".13" data-a=".31">
           <h3>Un átomo de carbono</h3>
           <p>En el núcleo, 6 protones y 6 neutrones. Alrededor, 6 electrones: 2 en la primera capa y 4 en la segunda.</p>
-          <ul class="leyenda"><li style="--c:#E5484D">Protón</li><li style="--c:#9AA3B5">Neutrón</li><li style="--c:#4830CC">Electrón</li></ul>
+          <ul class="leyenda"><li style="--c:#E5484D">Protón</li><li style="--c:#9AA3B5">Neutrón</li><li style="--c:#F8CD31">Electrón</li></ul>
           <p class="nota">Modelo de Bohr simplificado: los electrones no giran en órbitas reales.</p>
         </article>
         <article class="capitulo" data-de=".31" data-a=".42">
@@ -107,11 +108,24 @@
         </article>
         <article class="capitulo" data-de=".825" data-a="2">
           <h3>Y el laboratorio se arma</h3>
-          <p>Pieza por pieza aparecen la titulación, el arrastre de vapor y el Soxhlet. Sigue bajando y elige tu universo.</p>
+          <p>Carbonito entra y todo se monta a su paso: el Soxhlet, el arrastre de vapor y la titulación. Sigue bajando y recórrelo con él.</p>
         </article>
       </div>
       <!-- Lámina: el espacio donde escena.js dibuja la historia. -->
       <div class="lamina" id="lamina"></div>
+    </div>
+  </section>
+
+  <!-- Video: viaje.js lo reproduce al llegar. El logo del final es el SVG real, no parte del video. -->
+  <section class="viaje" id="viaje" aria-labelledby="titulo-viaje">
+    <h2 id="titulo-viaje">El viaje de Carbonito</h2>
+    <div class="pantalla">
+      <video id="video-viaje" src="assets/viaje.mp4" poster="assets/viaje.webp" width="1280" height="720" preload="none" muted playsinline controls aria-label="Carbonito entra en su tubo de ensayo, abre las puertas del laboratorio y muestra la titulación, el arrastre de vapor y el Soxhlet"></video>
+      <div class="firma" aria-hidden="true"><div></div></div>
+    </div>
+    <div class="mandos-viaje">
+      <button type="button" id="pausa" aria-label="Reproducir video"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ver" d="M8 5l11 7-11 7z"/><path class="parar" d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg></button>
+      <button type="button" id="sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16 9q2 3 0 6M18.500 6.500q4 5.500 0 11"/><path class="tacha" d="M16 9.500l5 5M21 9.500l-5 5"/></svg><span>Activar sonido</span></button>
     </div>
   </section>
 
@@ -171,11 +185,8 @@
 </main>
 
 <footer id="creditos">
-  <h2>Créditos</h2>
-  <p>Desarrollado por <b>Isai Severiano Felix Sopla</b> · ACS UNMSM Student Chapter</p>
-  <p><b>QUIMERA</b>: Química, Innovación, Modelado, Experimentación, Recursos, Aprendizaje.</p>
-  <p>Funciona mejor en computadora y necesita conexión a internet.</p>
-  <p><a href="https://github.com/MaestroSuprem0/QUIMERA-LABS">Ver el código en GitHub</a></p>
+  <p>Desarrollado por <b>Isai Severiano Felix Sopla</b></p>
+  <p>ACS UNMSM Student Chapter</p>
 </footer>
 
 </body>
