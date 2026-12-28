@@ -17,6 +17,8 @@ Autor: Isai Severiano Felix Sopla · ACS UNMSM Student Chapter. Llámame SFS.
 - portada/: módulos JS y CSS de la portada.
 - assets/carbonito_web.glb: la mascota 3D.
 - titulacion/, arrastre-vapor/, soxhlet/: simuladores; cada uno es un HTML independiente.
+- motor/: lo común a los equipos nuevos. piezas.js (escena, materiales, formas, partículas), modos.js (Explorar, Ensamblar, Operar; al inicio explica qué datos pide) y motor.css.
+- filtracion/: Equipo 04, el primero que usa motor/. Los siguientes equipos se hacen igual.
 
 ## Carbonito (assets/carbonito_web.glb)
 - Castor químico con bata (logo ACS), gafas moradas y tubo de ensayo.
@@ -29,7 +31,7 @@ Autor: Isai Severiano Felix Sopla · ACS UNMSM Student Chapter. Llámame SFS.
 ## Diseño
 - Tres ideas combinadas: A) universos de color, uno por simulador; B) Carbonito vivo; C) historia con scroll "del átomo al laboratorio".
 - Marca: logo metálico plata, azul y dorado (assets/logo.svg para fondos oscuros, assets/logo-claro.svg para claros) sobre azul noche #071748. Azul #412BFD y amarillo #F8CD31, tomados de acs.org.
-- Colores por universo: titulación naranja #FF7A1A (su líquido sigue rosado, por la fenolftaleína), arrastre de vapor verde #1FA971, Soxhlet amarillo #EDB200.
+- Colores por universo: titulación naranja #FF7A1A (su líquido sigue rosado, por la fenolftaleína), arrastre de vapor verde #1FA971, Soxhlet amarillo #EDB200, filtración azul #1E88D6.
 - Fuentes de Google Fonts: Space Grotesk para títulos y Fredoka para textos amigables.
 - Un solo canvas WebGL fijo detrás de las secciones HTML.
 - Respeta prefers-reduced-motion y ten una versión sin WebGL.
