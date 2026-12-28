@@ -34,7 +34,7 @@ video.addEventListener('timeupdate', () => seccion.classList.toggle('fin', video
 if (!discreto) {
   const aviso = new IntersectionObserver(([e]) => {
     // bottom > 0: el botón de la entrada salta el video y lo deja justo encima de la pantalla; ahí no se descarga
-    if (e.isIntersecting && e.boundingClientRect.bottom > 1) { aviso.disconnect(); if (video.preload === 'none') { video.preload = 'auto'; video.load(); } }
+    if (e.isIntersecting && e.boundingClientRect.bottom > 1) { aviso.disconnect(); video.preload = 'auto'; if (video.paused) video.load(); }
   }, { rootMargin: '0px 0px 60% 0px' });
   aviso.observe(seccion);
 }

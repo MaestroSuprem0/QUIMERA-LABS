@@ -1,5 +1,5 @@
 // Equipos 3D de los universos. La geometría y los materiales son una copia de los simuladores
-// (titulacion/, arrastre-vapor/ y soxhlet/), sin su lógica: cambiar algo aquí no los afecta.
+// (titulacion/, arrastre-vapor/, soxhlet/ y filtracion/), sin su lógica: cambiar algo aquí no los afecta.
 // Para agregar un equipo: una función que use el taller y una entrada en CONSTRUCTORES.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -288,7 +288,48 @@ function soxhlet(t) {
   };
 }
 
-const CONSTRUCTORES = { titulacion, 'arrastre-vapor': arrastreVapor, soxhlet };
+/* ===== Equipo 04: filtración por gravedad (sin el vaso de la mezcla ni la piseta) ===== */
+function filtracion(t) {
+  const { mk, pieza, deVidrio, deLiquido, varilla, tuboVidrio } = t;
+  const AZUL = 0x2487D0, PUNTA = 6.4, CUELLO = 13.8, APICE = 13.3, T30 = Math.tan(PI / 6);
+  { const g = pieza();                                            // soporte y aro
+    mk(caja(16, 1.2, 15, 0.4), M.hierro, g, { pos: [3.5, 0.6, -1.5] });
+    varilla([9, 1.2, -6.5], [9, 32, -6.5], 0.5, M.acero, g);
+    mk(caja(2, 2, 2, 0.35), M.pinza, g, { pos: [9, 17.6, -6.5], rot: [0, 2.2, 0] });
+    mk(new THREE.CylinderGeometry(0.55, 0.55, 0.8, 14), M.perilla, g, { pos: [9.8, 17.6, -5.4], rot: [0, 2.2, PI / 2] });
+    varilla([2.5, 17.6, -1.8], [9, 17.6, -6.5], 0.3, M.acero, g);
+    mk(new THREE.TorusGeometry(2.95, 0.28, 10, 44), M.acero, g, { pos: [0, 17.6, 0], rot: [PI / 2, 0, 0] }); }
+  const filtrado = liquido(AZUL, 0.78);
+  let colector;
+  { const g = pieza([2.93, 1.2, 0]);                              // vaso colector
+    colector = deLiquido(cilindroDesdeAbajo(3.26, 40), filtrado, g, [0, 0.12, 0]);
+    deVidrio(torno([[0, 0], [3.4, 0], [3.4, 9], [3.75, 9.3]]), g); }
+  { const g = pieza();                                            // embudo, con el vástago lleno y el hilo que baja por la pared
+    deLiquido(new THREE.CylinderGeometry(0.3, 0.3, CUELLO - PUNTA, 14), filtrado, g, [0, (CUELLO + PUNTA) / 2, 0]);
+    deLiquido(new THREE.CylinderGeometry(0.14, 0.14, 3, 10), filtrado, g, [-0.35, PUNTA - 1.4, 0], 2);
+    deVidrio(torno([[0.42, PUNTA], [0.42, CUELLO], [3.75, CUELLO + 5.77], [3.92, CUELLO + 5.85], [3.92, CUELLO + 6.1], [3.75, CUELLO + 6.15]], 48), g); }
+  let mezcla;
+  { const g = pieza([0, APICE, 0]), cono = (h, r = 0) => relleno(y => y * T30 - r, 0, h);   // papel con la arena y el líquido
+    deLiquido(cono(2.6, 0.06), toon(0xD2AE74, { emissive: 0x4A3A20 }), g);
+    mezcla = deLiquido(cono(1, 0.01), toon(AZUL, { transparent: true, opacity: 0.8, emissive: 0x0E3C66 }), g);
+    deLiquido(torno([[0.01, 0], [3.12, 5.41]], 48), liquido(0xF3EAD3, 0.22), g, [0, 0, 0], 2);
+    mk(new THREE.TorusGeometry(3.12, 0.05, 6, 48), M.perilla, g, { pos: [0, 5.41, 0], rot: [PI / 2, 0, 0], linea: false, orden: 2 }); }
+  { const g = pieza(); tuboVidrio([1.1, 15.6, 0], [2.6, 33, 0], 0.28, g); }                 // varilla de vidrio
+  const gota = nuevaGota(t, t.partes[4], AZUL, 0.42);
+
+  return {
+    centro: [3, 16, -1], medida: { x: 20, y: 37 }, vaiven: 0.6,
+    animar(s) {
+      // Cada 8 s llega una porción por la varilla; después el nivel baja mientras se llena el vaso
+      const c = (s % 8) / 8, llega = c < 0.25, k = llega ? c / 0.25 : 1 - (c - 0.25) / 0.75;
+      mezcla.scale.setScalar(3.4 + 1.2 * k);
+      colector.scale.y = 3.6 + 0.5 * Math.sin(s * PI / 24);
+      const f = (s % 0.5) / 0.5; gota.visible = llega; gota.position.set(1.75 - 0.5 * f, 23 - 5.5 * f, 0.3);
+    },
+  };
+}
+
+const CONSTRUCTORES = { titulacion, 'arrastre-vapor': arrastreVapor, soxhlet, filtracion };
 
 /** Construye un equipo. Si el universo todavía no tiene modelo, muestra una esfera de su color. */
 export function crearEquipo(id, acento) {

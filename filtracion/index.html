@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QUIMERA LABS Filtración por gravedad</title>
+<meta name="description" content="Simulador 3D de filtración por gravedad: dobla el papel, arma el equipo y separa la arena de una disolución de sulfato de cobre.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A2468'/%3E%3Cpath d='M10.500 6h9l4.500 8-4.500 8h-9L6 14z' fill='none' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M17.500 18l5 8.500' stroke='%23F8CD31' stroke-width='3.500' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../motor/motor.css">
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="eyebrow"><a class="home" href="../" title="Volver a la portada">← QUIMERA LABS</a> · Equipo 04</span>
+      <h1>Filtración por gravedad</h1>
+      <span class="credit">Desarrollado por <b>Isai Severiano Felix Sopla</b> · ACS UNMSM Student Chapter</span>
+    </div>
+    <div class="hdr-right">
+      <nav class="modes" aria-label="Modo">
+        <button data-mode="explorar" aria-pressed="true"><span class="n">1</span>Explorar</button>
+        <button data-mode="ensamblar" aria-pressed="false"><span class="n">2</span>Ensamblar</button>
+        <button data-mode="operar" aria-pressed="false"><span class="n">3</span>Operar</button>
+      </nav>
+    </div>
+  </header>
+  <main><p class="loading" id="espera">Montando el equipo…</p></main>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module" onerror="document.getElementById('espera').textContent='No se pudo cargar el 3D. Revisa tu conexión y vuelve a abrir la página.'">
+import { THREE, $, V3, clamp01, scene, trazo, toon, glassMat, mk, collider, box, segment, tube, torno, lathe, liquid, parts, newPart, anchor, finalize, pool, spawn, kill, every } from '../motor/piezas.js';
+import { iniciar, pintarPanel, alPulsar, seg, setTxt, setMeter, fmt, toast, flyTo, renderAssemblePanel } from '../motor/modos.js';
+
+/* =====================================================================
+   1) MANIFIESTO DEL EQUIPO: textos, orden de armado y posiciones (cm)
+   ===================================================================== */
+const EQUIPO = {
+  partes: {
+    soporte: { nombre: 'Soporte universal', corto: 'Base pesada con una varilla vertical donde se sujeta el aro.',
+      funcion: 'Mantiene el embudo quieto y a la altura correcta mientras viertes con las dos manos ocupadas.',
+      uso: 'Coloca la base plana sobre la mesa, con la varilla hacia atrás para que no estorbe al verter.',
+      error: 'Poner el aro del lado contrario a la base: el equipo se inclina y puede volcarse.',
+      dato: 'Base de hierro · varilla de acero', requiere: [] },
+    aro: { nombre: 'Aro con nuez', tag: 'Aro', corto: 'Anillo que sostiene el embudo por su cono.', sub: 'soporte',
+      funcion: 'El embudo descansa en el aro por su propio peso, sin apretar el vidrio.',
+      uso: 'Ajusta la altura para que la punta del vástago entre en el vaso, sin llegar al fondo ni tocar el líquido.',
+      error: 'Dejar la nuez floja: el aro baja de golpe con el peso del líquido.',
+      dato: 'Aro metálico de 6 cm' },
+    colector: { nombre: 'Vaso colector', corto: 'Recibe el líquido que atraviesa el papel: el filtrado.',
+      funcion: 'Junta el filtrado. Si la punta del embudo toca su pared, el líquido baja en un hilo continuo y sin salpicar.',
+      uso: 'Acércalo hasta que la parte larga de la punta del vástago toque la pared interior.',
+      error: 'Dejar la punta al centro: cada gota cae desde alto, salpica y se pierde filtrado.',
+      dato: 'Vaso de precipitados de 250 mL', requiere: ['soporte'] },
+    embudo: { nombre: 'Embudo de vidrio', tag: 'Embudo', corto: 'Cono de 60° que sostiene el papel de filtro.',
+      funcion: 'Da apoyo al papel. Su ángulo de 60° coincide con el del papel doblado en cuatro, así el papel queda pegado al vidrio.',
+      uso: 'Apóyalo en el aro. El papel debe quedar cerca de 1 cm por debajo de su borde.',
+      error: 'Usar un papel más grande que el embudo: el papel sobresale, se moja y gotea por fuera.',
+      dato: 'Diámetro 75 mm · ángulo de 60°', requiere: ['soporte', 'colector'] },
+    vastago: { nombre: 'Vástago del embudo', tag: 'Vástago', corto: 'Tubo de salida, cortado en punta.', sub: 'embudo',
+      funcion: 'Cuando se llena por completo, la columna de líquido tira hacia abajo y la filtración va más rápido.',
+      uso: 'La punta más larga del corte va contra la pared del vaso colector.',
+      error: 'Que quede sumergido en el filtrado: el líquido deja de bajar con libertad.',
+      dato: 'Corte en bisel' },
+    papel: { nombre: 'Papel de filtro', corto: 'Deja pasar el líquido y retiene el sólido.',
+      funcion: 'Sus poros son de unos micrómetros. Los granos de arena no pasan; el agua y todo lo que está disuelto en ella, sí.',
+      uso: 'Dóblalo por la mitad y luego en cuarto. Ábrelo en cono, con tres capas de un lado y una del otro, y humedécelo para que se pegue al vidrio.',
+      error: 'Usarlo seco: no se pega al embudo, entra aire por detrás y la filtración se vuelve lenta.',
+      dato: 'Papel cualitativo · 12,5 cm de diámetro', requiere: ['embudo'] },
+    varilla: { nombre: 'Varilla de vidrio', tag: 'Varilla', corto: 'Guía el líquido desde el vaso hasta el papel.',
+      funcion: 'El líquido baja pegado a la varilla en lugar de caer en chorro. Así no salpica ni remueve el sólido.',
+      uso: 'Sostenla con la mano, cerca del lado de tres capas del papel, y apoya en ella el pico del vaso.',
+      error: 'Presionar la punta contra el papel húmedo: se rompe y el sólido pasa al filtrado.',
+      dato: 'Vidrio macizo · puntas redondeadas al fuego', requiere: ['papel'] },
+    mezcla: { nombre: 'Vaso con la mezcla', tag: 'Mezcla', corto: 'Arena en una disolución azul de sulfato de cobre.',
+      funcion: 'Contiene lo que vas a separar: 20 g de arena, que no se disuelve, y 100 mL de disolución de sulfato de cobre.',
+      uso: 'Déjala reposar para que la arena baje. Vierte primero el líquido claro y deja la arena para el final.',
+      error: 'Agitarla justo antes de verter: la arena llega al papel desde el inicio y lo tapa.',
+      dato: 'CuSO₄·5H₂O, 5 g en 100 mL · puede dañar los ojos: usa lentes y guantes', requiere: ['soporte'] },
+    piseta: { nombre: 'Piseta con agua destilada', tag: 'Piseta', corto: 'Frasco que lanza un chorro fino de agua.',
+      funcion: 'Sirve para humedecer el papel, arrastrar la arena que queda en el vaso y lavar el sólido.',
+      uso: 'Apriétala con suavidad. Lava con varias porciones pequeñas y espera a que escurra cada una.',
+      error: 'Lavar con toda el agua de una vez: limpia menos y diluye más el filtrado.',
+      dato: 'Polietileno · agua destilada', requiere: ['soporte'] },
+  },
+  orden: ['soporte', 'aro', 'embudo', 'vastago', 'papel', 'varilla', 'colector', 'mezcla', 'piseta'],
+  ensamble: ['soporte', 'colector', 'embudo', 'papel', 'varilla', 'mezcla', 'piseta'],
+  home: { soporte: [3.5, 0, -1.5], colector: [2.93, 1.2, 0], embudo: [0, 6.4, 0], papel: [0, 13.27, 0], varilla: [1.1, 15.5, 0], mezcla: [-15, 0, 3], piseta: [17, 0, 0] },
+  scatter: { soporte: [-24, -12], colector: [15, 13], embudo: [-12, 18], papel: [4, 20], varilla: [-29, 11], mezcla: [31, -10], piseta: [9, -12] },
+  lift: { embudo: 13, papel: 9, varilla: 7 },
+  pistas: {
+    soporte: 'En el centro de la mesa, con la varilla atrás a la derecha.', colector: 'Sobre la base, debajo del aro.',
+    embudo: 'Apoyado en el aro: bájalo desde arriba, con la punta dentro del vaso.', papel: 'Dóblalo en cono y llévalo dentro del embudo.',
+    varilla: 'Dentro del papel, cerca del lado de tres capas.', mezcla: 'A la izquierda, lista para verter.', piseta: 'A la derecha, a la mano.' },
+  vistas: {
+    explorar: a => ({ target: [0.5, 14, 0], zoom: Math.min(2.35, a * 1.75), theta: 0.5, phi: 1.12 }),
+    ensamblar: a => ({ target: [2, 9, 2], zoom: Math.min(1.4, a * 1.05), theta: 0.45, phi: 1.02 }),
+    operar: a => ({ target: [0, 14.5, 0], zoom: Math.min(2.45, a * 2.05), theta: 0.42, phi: 1.05 }) },
+  textos: {
+    explorar: 'La gravedad empuja el líquido a través del papel. La arena se queda arriba y la disolución azul pasa al vaso. Toca un punto para ver qué hace cada pieza y su error típico.',
+    montado: 'Todo en su sitio. Comprueba que la punta del vástago toca la pared del vaso colector y pasa a Operar.',
+    pistaOperar: 'Toca el vaso con la mezcla o la piseta<br>en el modelo, o usa el panel' },
+  // El papel llega plano y se dobla en tres pasos antes de colocarlo
+  tocar: { papel: { texto: () => ['Doblar por la mitad', 'Doblar en cuarto', 'Abrir en cono'][papel.meta] ?? '', accion: doblarPapel } },
+  falta: { papel: () => papel.meta < 3 && 'Primero dobla el papel en cono: tócalo tres veces.' },
+  alCambiarArmado(armado) { papel.meta = papel.doblez = armado ? 3 : 0; papel.dar(papel.doblez); },
+  cuadro(dt) {
+    if (papel.doblez === papel.meta) return;
+    papel.doblez = Math.min(papel.meta, papel.doblez + dt * 1.4); papel.dar(papel.doblez);
+  },
+};
+function doblarPapel() {
+  if (papel.meta >= 3) return;
+  papel.meta++; renderAssemblePanel();
+  if (papel.meta === 3) toast('Listo: tres capas de un lado y una del otro. Llévalo al embudo.', 'ok');
+}
+
+/* ====================== 2) Materiales y medidas ====================== */
+trazo(0.07);
+const AZUL = new THREE.Color(0x2487D0), AGUA = new THREE.Color(0xDDF0F6), ARENA = new THREE.Color(0xD2AE74), LODO = new THREE.Color(0xA79C7A);
+const deLiquido = () => toon(0x2487D0, { transparent: true, opacity: 0.78, side: THREE.DoubleSide });
+const M = {
+  iron: toon(0x2C3A48), steel: toon(0xBAC4CC), clamp: toon(0x34495E), knob: toon(0x1C2630), tapa: toon(0xC94A3E),
+  papel: toon(0xF3EAD3, { transparent: true, opacity: 0.94, side: THREE.DoubleSide, depthWrite: false }),
+  plastico: toon(0xF4F8FA, { transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
+  arenaVaso: toon(0xD2AE74, { side: THREE.DoubleSide }), arenaPapel: toon(0xD2AE74, { side: THREE.DoubleSide }), arenaFondo: toon(0xD2AE74),
+  liqVaso: deLiquido(), liqPapel: deLiquido(), liqColector: deLiquido(), liqVastago: deLiquido(), chorro: deLiquido(),
+  agua: toon(0xBFE3F0, { transparent: true, opacity: 0.7 }), marca: new THREE.MeshBasicMaterial({ color: 0x15212C }),
+};
+const T30 = Math.tan(Math.PI / 6), L_PAPEL = 6.25;                     // el papel mide 12,5 cm de diámetro
+const APICE = EQUIPO.home.papel[1], H_PAPEL = L_PAPEL * Math.cos(Math.PI / 6);
+const V_PAPEL = Math.PI / 9 * H_PAPEL ** 3;                            // lo que cabe en el cono de papel: unos 55 mL
+const alturaCono = V => Math.cbrt(Math.max(0, V) * 9 / Math.PI);       // volumen en mL -> altura en un cono de 60°
+const VASO = { R: 2.65, H: 7.8, PICO: 0.3 }, R_COL = 3.28;             // radios interiores
+/** Color de la disolución según cuánta queda (1 = original, 0 = agua) y cuánta arena lleva suspendida. */
+const colorear = (mat, c, turbio = 0) => mat.color.copy(AGUA).lerp(AZUL, Math.pow(clamp01(c), 0.6)).lerp(LODO, 0.42 * clamp01(turbio));
+
+/* ====================== 3) Piezas ====================== */
+/** Vaso de precipitados con pico hacia +x y marcas de volumen. */
+function vaso(R, H, alero, marcas) {
+  const geo = torno([[0, 0], [R - 0.05, 0], [R, 0.15], [R, H - 0.3], [R + alero, H]], 56), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const k = clamp01((p.getY(i) - (H - 0.31)) / 0.3); if (!k) continue;
+    p.setX(i, p.getX(i) + 0.35 * k * Math.exp(-((Math.atan2(p.getZ(i), p.getX(i)) / 0.3) ** 2)));
+  }
+  geo.computeVertexNormals();
+  return { geo, marcas: marcas.map(y => new THREE.TorusGeometry(R + 0.02, 0.025, 4, 14, 0.5).rotateX(Math.PI / 2).translate(0, y, 0)) };
+}
+
+// --- Soporte y aro: la varilla queda atrás a la derecha
+{ const g = newPart('soporte'), P = [9, 17.6, -6.5], dir = new V3(9, 0, -6.5).normalize(), ang = Math.atan2(dir.x, dir.z);
+  mk(box(16, 1.2, 15, 0.4), M.iron, g, { pos: [3.5, 0.6, -1.5], part: 'soporte' });
+  segment([P[0], 1.2, P[2]], [P[0], 32, P[2]], 0.5, M.steel, g, { part: 'soporte' });
+  mk(box(2, 2, 2, 0.35), M.clamp, g, { pos: P, rot: [0, ang, 0], part: 'soporte', sub: 'aro' });
+  mk(new THREE.CylinderGeometry(0.55, 0.55, 0.8, 14), M.knob, g, { pos: [P[0] - dir.z * 1.4, P[1], P[2] + dir.x * 1.4], rot: [0, ang, Math.PI / 2], part: 'soporte', sub: 'aro' });
+  segment([dir.x * 3.1, P[1], dir.z * 3.1], P, 0.3, M.steel, g, { part: 'soporte', sub: 'aro' });
+  mk(new THREE.TorusGeometry(2.95, 0.28, 10, 44), M.steel, g, { pos: [0, P[1], 0], rot: [Math.PI / 2, 0, 0], part: 'soporte', sub: 'aro' });
+  collider(new THREE.CylinderGeometry(1.2, 1.2, 30, 8), g, [P[0], 17, P[2]], 'soporte');
+  anchor('soporte', 'soporte', [P[0], 28, P[2]]); anchor('soporte', 'aro', [dir.x * 7.5, P[1], dir.z * 7.5]);
+  finalize('soporte', EQUIPO.home.soporte); }
+
+// --- Vaso colector
+const colector = {};
+{ const g = newPart('colector'), [x, y] = EQUIPO.home.colector, v = vaso(3.4, 9.3, 0.3, [2.9, 4.4, 5.9]);
+  colector.arena = liquid(g, [x, y + 0.12, 0], () => R_COL, M.arenaFondo, 1);
+  colector.liq = liquid(g, [x, y + 0.12, 0], () => R_COL, M.liqColector, 1);
+  mk(v.geo, glassMat(), g, { pos: [x, y, 0], outline: false, order: 4, part: 'colector', ctrl: 'colector' });
+  v.marcas.forEach(m => mk(m, M.marca, g, { pos: [x, y, 0], outline: false, shadow: false, noGhost: true }));
+  collider(new THREE.CylinderGeometry(3.4, 3.4, 9, 12), g, [x, y + 4.5, 0], 'colector', { ctrl: 'colector' });
+  anchor('colector', 'colector', [x + 2.4, y + 3.4, 2.4]);
+  finalize('colector', EQUIPO.home.colector); }
+
+// --- Embudo: cono de 60° y vástago cortado en bisel (la punta larga queda hacia la pared del vaso)
+const PUNTA = EQUIPO.home.embudo[1], CUELLO = 13.8;
+const embudo = {};
+{ const g = newPart('embudo');
+  const tubo = torno([[0.42, PUNTA], [0.42, PUNTA + 0.6], [0.42, CUELLO]], 28), p = tubo.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) < PUNTA + 0.1) p.setY(i, PUNTA + (p.getX(i) + 0.42) * 0.7);
+  embudo.columna = mk(new THREE.CylinderGeometry(0.3, 0.3, CUELLO - PUNTA - 0.5, 14), M.liqVastago, g, { pos: [0, (CUELLO + PUNTA + 0.5) / 2, 0], outline: false, shadow: false, order: 1, noGhost: true });
+  mk(tubo, glassMat(), g, { outline: false, order: 4, part: 'embudo', sub: 'vastago' });
+  mk(torno([[0.42, CUELLO], [3.75, CUELLO + 5.77], [3.92, CUELLO + 5.85], [3.92, CUELLO + 6.1], [3.75, CUELLO + 6.15]], 56), glassMat(), g, { outline: false, order: 4, part: 'embudo' });
+  collider(new THREE.CylinderGeometry(0.9, 0.9, 6, 8), g, [0, 10.2, 0], 'embudo', { sub: 'vastago' });
+  // Película de líquido que se cuela entre el papel y el vidrio cuando rebasa el borde
+  embudo.fuga = mk(new THREE.CylinderGeometry(3.2, 0.5, 4.9, 40, 1, true), deLiquido(), g, { pos: [0, 16.3, 0], outline: false, shadow: false, order: 3, noGhost: true });
+  // Aire atrapado detrás del papel seco
+  embudo.aire = Array.from({ length: 12 }, (_, i) => { const h = 1.6 + (i * 0.37 % 1) * 3, r = h * T30 + 0.08, a = i * 2.4;
+    return mk(new THREE.SphereGeometry(0.13 + (i % 3) * 0.05, 10, 8), toon(0xFFFFFF), g, { pos: [Math.cos(a) * r, APICE + h, Math.sin(a) * r], outline: false, shadow: false, order: 3, noGhost: true }); });
+  anchor('embudo', 'embudo', [-2.6, 18, 2.2]); anchor('embudo', 'vastago', [0, 11.4, 0.42]);
+  finalize('embudo', EQUIPO.home.embudo); }
+
+// --- Papel de filtro: un disco que se dobla (0 plano, 1 mitad, 2 cuarto, 3 cono con tres capas hacia la varilla)
+const papel = { doblez: 3, meta: 3 };
+{ const g = newPart('papel'), N = 72, K = 6, pos = [0, 0, 0], idx = [];
+  for (let k = 1; k <= K; k++) for (let i = 0; i <= N; i++) pos.push(0, 0, 0);
+  const v = (k, i) => k ? 1 + (k - 1) * (N + 1) + i : 0;
+  for (let k = 0; k < K; k++) for (let i = 0; i < N; i++) { if (k) idx.push(v(k, i), v(k + 1, i), v(k, i + 1)); idx.push(v(k, i + 1), v(k + 1, i), v(k + 1, i + 1)); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
+  const borde = new THREE.BufferGeometry(); borde.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((N + 1) * 3), 3));
+  const PI = Math.PI, suave = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
+  papel.dar = s => {
+    const a = PI * suave(s), b = PI * suave(s - 1), c = s - 2, P = geo.attributes.position, DIAG = Math.SQRT1_2;
+    const para = PI / 2 * suave(c * 2.2), abre = suave((c - 0.35) / 0.65);                                   // se pone de pie y luego se abre
+    for (let k = 1; k <= K; k++) for (let i = 0; i <= N; i++) {
+      const f = 2 * PI * i / N, r = L_PAPEL * k / K, cuarto = Math.min(3, Math.floor(f / (PI / 2)));
+      let x = r * Math.cos(f), z = r * Math.sin(f), y = 0;
+      if (cuarto >= 2) { y = -z * Math.sin(a) + 0.03 * suave(s); z = z * Math.cos(a); }                     // primer doblez
+      if (cuarto === 1 || cuarto === 2) { y += -x * Math.sin(b) + (0.09 - 2 * y) * suave(s - 1) * (b >= PI ? 1 : 0); x = x * Math.cos(b); }   // segundo
+      if (c > 0) { // el primer cuarto forma medio cono y los otros tres se apilan en la otra mitad
+        const al = [f, PI - f, f - PI, 2 * PI - f][cuarto] - PI / 4, lado = r * Math.sin(al), alto = r * Math.cos(al), h = alto * Math.cos(para);
+        const giro = [2 * f, 2 * f, 4 * PI - 2 * f, 2 * f - 2 * PI][cuarto] - PI / 4, q = r / 2 - 0.02 * Math.max(0, cuarto - 1);
+        x = (h - lado) * DIAG; z = (h + lado) * DIAG; y = y * (1 - suave(c)) + alto * Math.sin(para);
+        x += (q * Math.cos(giro) - x) * abre; y += (r * Math.cos(PI / 6) - y) * abre; z += (q * Math.sin(giro) - z) * abre;
+      }
+      y += 0.06 * (1 - abre);                                                                                // sobre la mesa, no dentro de ella
+      [x, z] = [-(x + z) * DIAG, (x - z) * DIAG];                                                            // las tres capas quedan del lado de la varilla
+      P.setXYZ(v(k, i), x, y, z); if (k === K) borde.attributes.position.setXYZ(i, x, y, z);
+    }
+    P.needsUpdate = borde.attributes.position.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingBox(); geo.computeBoundingSphere(); borde.computeBoundingSphere();
+  };
+  papel.dar(3);
+  papel.malla = mk(geo, M.papel, g, { pos: [0, APICE, 0], outline: false, order: 2, part: 'papel' }); papel.malla.userData.viva = true;
+  papel.linea = new THREE.Line(borde, new THREE.LineBasicMaterial({ color: 0x15212C })); papel.linea.position.set(0, APICE, 0); papel.linea.renderOrder = 3; g.add(papel.linea);
+  papel.arena = liquid(g, [0, APICE + 0.12, 0], y => y * T30 - 0.02, M.arenaPapel, 1);
+  papel.liq = liquid(g, [0, APICE + 0.12, 0], y => y * T30 - 0.02, M.liqPapel, 1);
+  anchor('papel', 'papel', [-1.6, 17.6, 2.2]);
+  finalize('papel', EQUIPO.home.papel); }
+
+// --- Varilla de vidrio
+const V0 = new V3(1.1, 15.5, 0), V1 = new V3(2.6, 34, 0), enVarilla = y => V0.clone().lerp(V1, (y - V0.y) / (V1.y - V0.y));
+{ const g = newPart('varilla');
+  segment(V0.toArray(), V1.toArray(), 0.27, glassMat(), g, { outline: false, order: 5, part: 'varilla' });
+  mk(new THREE.SphereGeometry(0.27, 12, 8), glassMat(), g, { pos: V0.toArray(), outline: false, order: 5, part: 'varilla' });
+  const zona = collider(new THREE.CylinderGeometry(0.7, 0.7, 13, 8), g, [2, 27, 0], 'varilla'); zona.rotation.z = -Math.atan2(1.5, 18.5);
+  anchor('varilla', 'varilla', enVarilla(29).toArray());
+  finalize('varilla', EQUIPO.home.varilla); }
+
+// --- Vaso con la mezcla: su líquido queda horizontal aunque el vaso se incline
+/** Volumen bajo el plano y = c + x·m dentro de un cilindro de radio R y alto H (suma por franjas). */
+function volumenInclinado(c, m, R, H) {
+  let v = 0; const n = 40, dx = 2 * R / n;
+  for (let i = 0; i < n; i++) { const x = -R + (i + 0.5) * dx; v += 2 * Math.sqrt(R * R - x * x) * Math.max(0, Math.min(H, c + x * m)) * dx; }
+  return v;
+}
+const biseccion = (f, a, b, n = 22) => { for (let i = 0; i < n; i++) { const m = (a + b) / 2; f(m) ? b = m : a = m; } return (a + b) / 2; };
+const INCLINA_MAX = 1.47;                                                // 84 grados
+/** Ángulo con el que ese volumen llega justo al pico del vaso. */
+const anguloDeVertido = V => biseccion(t => volumenInclinado(VASO.H - VASO.R * Math.tan(t), Math.tan(t), VASO.R, VASO.H) < V, 0, INCLINA_MAX);
+/** Malla de un contenido (líquido o arena) dentro de un vaso inclinado. */
+function contenido(R, H, mat, parent, pos, order) {
+  const N = 40, K = 5, geo = new THREE.BufferGeometry(), nv = 1 + K * (N + 1) + 2 * (N + 1), idx = [];
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nv * 3), 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(nv * 3), 3));
+  const arriba = (k, i) => k ? 1 + (k - 1) * (N + 1) + i : 0, lado = (j, i) => 1 + (K + j) * (N + 1) + i;
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k < K; k++) { if (k) idx.push(arriba(k, i), arriba(k, i + 1), arriba(k + 1, i)); idx.push(arriba(k, i + 1), arriba(k + 1, i + 1), arriba(k + 1, i)); }
+    idx.push(lado(0, i), lado(1, i), lado(0, i + 1), lado(0, i + 1), lado(1, i), lado(1, i + 1));
+  }
+  geo.setIndex(idx);
+  const malla = mk(geo, mat, parent, { pos, outline: false, shadow: false, order, noGhost: true }); malla.frustumCulled = false;
+  let previo = '';
+  return (V, ang) => {
+    malla.visible = V > 0.05; const clave = V.toFixed(2) + ang.toFixed(3); if (clave === previo || !malla.visible) return; previo = clave;
+    const m = Math.tan(ang), c = biseccion(c => volumenInclinado(c, m, R, H) > V, -R * m, H + R * m), P = geo.attributes.position, Q = geo.attributes.normal;
+    const y = x => Math.max(0, Math.min(H, c + x * m));
+    // Donde el fondo queda descubierto no hay contenido: esos puntos se recogen en la orilla
+    const orilla = m > 1e-4 ? Math.min(R, Math.max(-R, -c / m)) : -R, zMax = Math.sqrt(Math.max(0, R * R - orilla * orilla));
+    const punto = (i, x, z, alto) => x >= orilla ? P.setXYZ(i, x, alto ?? y(x), z) : P.setXYZ(i, orilla, alto ?? y(orilla), Math.max(-zMax, Math.min(zMax, z)));
+    punto(0, 0, 0); Q.setXYZ(0, -Math.sin(ang), Math.cos(ang), 0);
+    for (let i = 0; i <= N; i++) {
+      const a = 2 * Math.PI * i / N, cx = Math.cos(a), cz = Math.sin(a);
+      for (let k = 1; k <= K; k++) { punto(arriba(k, i), R * k / K * cx, R * k / K * cz); Q.setXYZ(arriba(k, i), -Math.sin(ang), Math.cos(ang), 0); }
+      punto(lado(0, i), R * cx, R * cz, 0); punto(lado(1, i), R * cx, R * cz); Q.setXYZ(lado(0, i), cx, 0, cz); Q.setXYZ(lado(1, i), cx, 0, cz);
+    }
+    P.needsUpdate = Q.needsUpdate = true;
+  };
+}
+const mezcla = {};
+{ const g = newPart('mezcla'), [x, , z] = EQUIPO.home.mezcla, v = vaso(VASO.R + 0.08, VASO.H, 0.25, [2.3, 3.6, 4.9]);
+  mezcla.arena = contenido(VASO.R, VASO.H, M.arenaVaso, g, [x, 0.12, z], 1);
+  mezcla.liq = contenido(VASO.R - 0.05, VASO.H, M.liqVaso, g, [x, 0.13, z], 2);
+  mk(v.geo, glassMat(), g, { pos: [x, 0, z], outline: false, order: 4, part: 'mezcla', ctrl: 'mezcla' });
+  v.marcas.forEach(m => mk(m, M.marca, g, { pos: [x, 0, z], outline: false, shadow: false, noGhost: true }));
+  collider(new THREE.CylinderGeometry(2.8, 2.8, 7.8, 12), g, [x, 3.9, z], 'mezcla', { ctrl: 'mezcla' });
+  anchor('mezcla', 'mezcla', [x - 1, 3, z + 2.4]);
+  finalize('mezcla', EQUIPO.home.mezcla); }
+
+// --- Piseta
+const piseta = { boquilla: new V3(-5, 16.2, 0) };
+{ const g = newPart('piseta'), [x, , z] = EQUIPO.home.piseta, o = { part: 'piseta', ctrl: 'piseta' };
+  piseta.agua = mk(new THREE.CylinderGeometry(2.8, 2.8, 1, 32).translate(0, 0.5, 0), M.agua, g, { pos: [x, 0.15, z], outline: false, shadow: false, order: 1, noGhost: true });
+  mk(torno([[0, 0], [2.9, 0], [3, 0.3], [3, 9], [2.6, 10.3], [1.5, 11.4], [1.5, 12]], 40), M.plastico, g, { ...o, pos: [x, 0, z], order: 3 });
+  mk(new THREE.CylinderGeometry(1.7, 1.7, 1.5, 24), M.tapa, g, { ...o, pos: [x, 12.6, z] });
+  tube([[x, 13.2, z], [x, 15.6, z], [x - 0.9, 17, z], [x - 2.6, 17, z], [x - 5, 16.2, z]], 0.24, M.tapa, g, { ...o, tseg: 40 });
+  collider(new THREE.CylinderGeometry(3, 3, 13, 12), g, [x, 6.5, z], 'piseta', { ctrl: 'piseta' });
+  anchor('piseta', 'piseta', [x, 12.6, z + 1.7]);
+  finalize('piseta', EQUIPO.home.piseta); }
+
+/* ====================== 4) Operar ======================
+   Cantidades en mL y g. «n» es cuánta disolución original hay en cada sitio (mL equivalentes), así el color
+   sale de n / volumen y ningún cobre aparece ni desaparece.
+   · El papel filtra más rápido cuanto más líquido tiene encima: caudal = K·h² (área mojada × altura).
+   · Si el nivel pasa el borde del papel, lo que sobra se cuela por detrás y arrastra arena.
+   · La arena húmeda retiene líquido; cada lavado lo mezcla con agua nueva y lo diluye.
+   Simplificado: el tiempo está acelerado y las salpicaduras son una fracción fija de lo que cae. */
+const V_INICIAL = 100, G_ARENA = 20, K_FILTRO = 0.13, CAUDAL = [0, 3.2, 12];     // mL/s con chorro fino y grueso
+const BULTO = 0.63, SOLIDO = 0.38;                                               // mL que ocupa 1 g de arena, con y sin sus huecos
+const H_MAXIMA = H_PAPEL - 1;                                                    // nivel recomendado: 1 cm bajo el borde
+const op = {};
+const retenido = () => 0.5 + 0.23 * op.arenaF;                                    // líquido que no escurre
+const nivel = () => alturaCono(op.Vf + SOLIDO * op.arenaF);                      // altura del líquido en el papel
+const enPapel = () => op.Vf ? op.nF / op.Vf : 0;
+const escurrido = () => op.Vf <= retenido() + 0.15;
+const terminado = () => op.empezo && op.Vv < 0.01 && !op.verter && !op.chorro && escurrido();
+
+function reiniciar() {
+  Object.assign(op, { mojado: false, seco: false, toca: true, varilla: true, verter: 0, empezo: false, hecho: null, enMano: false, u: 0, inclina: 0,
+    Vv: V_INICIAL, nV: V_INICIAL, arenaV: G_ARENA, pegada: 1.8, Vf: 0, nF: 0, arenaF: 0, Vc: 0, nC: 0, arenaC: 0,
+    perdido: 0, sinVarilla: 0, alCentro: 0, rebaso: false, fuga: 0, q: 0, lavados: 0, enjuagues: 0, agua: 60, chorro: null, w: 0, clave: '' });
+  for (const lista of Object.values(P)) lista.forEach(kill);
+  for (const k of ['mezcla', 'piseta', 'colector']) parts[k].group.position.set(...EQUIPO.home[k]);
+  parts.mezcla.group.rotation.set(0, 0, 0); parts.varilla.group.visible = true;
+  dibujar(0);
+}
+
+const gota = new THREE.SphereGeometry(0.13, 8, 6);
+const P = { salpica: pool(40, gota, M.chorro, 5), gotas: pool(20, new THREE.SphereGeometry(0.17, 8, 6), M.liqVastago, 5), agua: pool(50, new THREE.SphereGeometry(0.14, 8, 6), M.agua, 5) };
+// Hilos de líquido: cilindros de largo 1 que se estiran entre dos puntos
+const hilo = (r, mat) => { const m = mk(new THREE.CylinderGeometry(r, r, 1, 12), mat, scene, { outline: false, shadow: false, order: 5 }); m.visible = false; return m; };
+const vertido = hilo(0.34, M.chorro), bajada = hilo(0.13, M.liqVastago);
+function estirar(m, a, b) { m.visible = a.distanceTo(b) > 0.05; m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(1, a.distanceTo(b), 1); m.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize()); }
+function salpicar(x, y, z, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 5; spawn(P.salpica, { x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, v: 9 + Math.random() * 7 }); } }
+
+const acercar = (a, b, k) => a + (b - a) * Math.min(1, k);
+const BLANCOS = { // dónde se pone la boquilla y a qué apunta
+  papel: { de: new V3(4.4, 23.5, 1.5), a: () => new V3(0.2, APICE + Math.max(1.2, nivel()), 0) },
+  vaso: { de: new V3(-12.7, 17.6, 3), a: () => new V3(-15.4, 0.8, 3) },
+};
+
+function actualizar(dt) {
+  // --- verter la mezcla
+  op.enMano = op.verter > 0 || (op.enMano && op.Vv > 0.01);
+  op.u = acercar(op.u, op.enMano ? 1 : 0, dt * 5); if (Math.abs(op.u - (op.enMano ? 1 : 0)) < 0.004) op.u = op.enMano ? 1 : 0;
+  op.inclina = acercar(op.inclina, op.verter && op.u > 0.97 ? 1 : op.enMano ? 0.72 : 0, dt * 7);
+  op.fluye = op.verter > 0 && op.inclina > 0.97 && op.Vv > 0;
+  if (op.fluye) {
+    const antes = op.Vv, dV = Math.min(antes, CAUDAL[op.verter] * dt), queda = (antes - dV) / antes, dn = op.nV * (1 - queda);
+    const pierde = op.varilla ? 0 : 0.06;                                        // sin varilla el chorro cae y salpica
+    op.Vv -= dV; op.nV -= dn; op.Vf += dV * (1 - pierde); op.nF += dn * (1 - pierde); op.perdido += dV * pierde; op.sinVarilla += dV * pierde;
+    // La arena reposa en el fondo: sale casi toda con la última parte del líquido, y un poco queda pegada
+    const suelta = Math.max(0, op.arenaV - op.pegada), sale = suelta * (1 - Math.pow(queda, op.verter === 2 ? 1 : clamp01(1.25 - op.Vv / V_INICIAL)));
+    op.arenaV -= sale; op.arenaF += sale;
+    if (!op.mojado && !op.seco) { op.seco = true; toast('El papel está seco: no se pegó al embudo y entra aire por detrás.', 'warn'); }
+    if (op.Vv < 0.01) { op.Vv = op.nV = 0; op.verter = 0; }
+  }
+  // --- piseta
+  if (op.chorro) {
+    op.w = acercar(op.w, 1, dt * 6);
+    if (op.w > 0.96) {
+      const d = Math.min(op.chorro.queda, 6 * dt); op.chorro.queda -= d; op.agua -= d;
+      if (op.chorro.destino === 'vaso') op.Vv += d; else op.Vf += d;
+      if (op.chorro.queda <= 0) { if (op.chorro.moja) op.mojado = true; op.chorro = null; }
+    }
+  } else op.w = Math.max(0, acercar(op.w, 0, dt * 6) - dt * 0.05);
+  // --- filtrar
+  const h = nivel(), exceso = op.Vf + SOLIDO * op.arenaF - V_PAPEL;
+  op.q = op.Vf > retenido() ? K_FILTRO * h * h * (op.seco ? 0.55 : 1) * (op.toca ? 1 : 0.85) : 0;
+  const pasa = Math.min(Math.max(0, op.Vf - retenido()), op.q * dt), fuga = exceso > 0 ? Math.min(exceso, 22 * dt) : 0;
+  if (op.q && dt) op.q = pasa / dt;
+  if (pasa + fuga > 0) {
+    const dn = op.nF * (pasa + fuga) / op.Vf, pierde = op.toca ? 0 : 0.04, llega = 1 - pierde;
+    op.Vf -= pasa + fuga; op.nF -= dn; op.Vc += (pasa + fuga) * llega; op.nC += dn * llega;
+    op.perdido += (pasa + fuga) * pierde; op.alCentro += (pasa + fuga) * pierde;
+  }
+  if (fuga > 0) { const g = Math.min(op.arenaF, 0.05 * fuga); op.arenaF -= g; op.arenaC += g; op.rebaso = true; }
+  op.fuga = acercar(op.fuga, fuga > 0 ? 1 : 0, dt * (fuga > 0 ? 8 : 1.2));
+  dibujar(dt); pintarSiCambia();
+}
+
+const EJE_Z = new V3(0, 0, 1);
+function dibujar(dt) {
+  // --- vaso con la mezcla: del sitio en la mesa al pico apoyado en la varilla
+  const g = parts.mezcla.group, contiene = op.Vv + SOLIDO * op.arenaV, ang = op.inclina * anguloDeVertido(contiene);
+  const lx = VASO.R + VASO.PICO, pico = op.varilla ? enVarilla(22.3).add(new V3(-0.3, 0, 0)) : new V3(-0.4, 23.2, 0);
+  const enAlto = pico.clone().sub(new V3(lx, VASO.H, 0).applyAxisAngle(EJE_Z, -ang)), casa = new V3(...EQUIPO.home.mezcla);
+  g.position.lerpVectors(casa, enAlto, op.u); g.position.y += Math.sin(op.u * Math.PI) * 4; g.rotation.z = -ang;
+  mezcla.liq(contiene, ang); mezcla.arena(BULTO * op.arenaV, Math.max(0, ang - 0.58));          // la arena se desliza al pasar su ángulo de reposo
+  const cV = op.Vv ? op.nV / op.Vv : 0; colorear(M.liqVaso, cV, op.verter === 2 ? 0.25 : 0); colorear(M.chorro, op.fluye ? cV : enPapel());
+  // --- chorro
+  const h = nivel(), hA = alturaCono(BULTO * op.arenaF), sup = APICE + 0.12 + Math.max(h, 1);
+  vertido.visible = false;
+  if (op.fluye) {
+    const ancho = op.verter === 2 ? 1.25 : 0.75, base = op.varilla ? enVarilla(Math.max(V0.y, sup)) : new V3(-0.25, sup, 0);
+    estirar(vertido, op.varilla ? enVarilla(22.3) : pico, base); vertido.scale.x = vertido.scale.z = op.varilla ? 1 + ancho * 0.25 : ancho;
+    if (!op.varilla) every('salpicaArriba', 16 * op.verter, dt, () => salpicar(-0.25, sup, 0, 1));
+  }
+  // --- papel
+  papel.arena.set(0, hA); papel.liq.set(hA, Math.min(Math.max(hA, h), H_PAPEL)); colorear(M.liqPapel, enPapel());
+  M.liqPapel.emissive.copy(M.liqPapel.color).multiplyScalar(0.4); M.arenaPapel.emissive.copy(M.arenaPapel.color).multiplyScalar(0.3);   // el cono mira hacia abajo y quedaría oscuro
+  M.arenaPapel.color.copy(ARENA).lerp(AZUL, 0.55 * clamp01(enPapel())); M.arenaVaso.color.copy(ARENA).lerp(AZUL, 0.3 * cV);
+  const humedo = op.mojado || op.empezo ? 1 : 0;
+  M.papel.opacity = 0.94 - 0.54 * humedo; M.papel.color.set(0xF3EAD3).lerp(AZUL, 0.32 * humedo * clamp01(enPapel()));
+  papel.malla.scale.setScalar(op.seco ? 0.975 : 1); papel.linea.scale.copy(papel.malla.scale);
+  embudo.aire.forEach((b, i) => { b.visible = op.seco && op.Vf > retenido(); b.scale.setScalar(1 + 0.3 * Math.sin(performance.now() / 300 + i)); });
+  embudo.fuga.visible = op.fuga > 0.02; embudo.fuga.material.opacity = 0.6 * op.fuga; colorear(embudo.fuga.material, enPapel(), 0.4);
+  // --- vástago: con el papel bien pegado se llena por completo; con aire detrás, solo pasan gotas
+  const corre = op.q > 0.04 || op.fuga > 0.2, llena = !op.seco && (op.mojado || corre), colX = EQUIPO.home.colector[0];
+  embudo.columna.visible = llena && op.Vf > 0; colorear(M.liqVastago, enPapel(), op.arenaC > 0.02 ? 0.35 : 0);
+  // --- vaso colector: tocando la pared o con la punta al centro
+  const c = parts.colector.group; c.position.x = acercar(c.position.x, op.toca ? colX : 0, dt * 7);
+  const hC = op.Vc / (Math.PI * R_COL ** 2), hF = BULTO * op.arenaC / (Math.PI * R_COL ** 2), superficie = EQUIPO.home.colector[1] + 0.12 + Math.max(hC, 0.02);
+  colector.arena.set(0, hF * 2); colector.liq.set(hF * 2, Math.max(hC, hF * 2)); colorear(M.liqColector, op.Vc ? op.nC / op.Vc : 0, op.arenaC / 0.6);
+  bajada.visible = false;
+  if (corre && op.toca) estirar(bajada, new V3(-0.4, PUNTA + 0.05, 0), new V3(-0.4, superficie, 0));
+  every('gotea', corre && !op.toca ? 7 : 0, dt, () => spawn(P.gotas, { x: 0, y: PUNTA - 0.1, z: 0, v: 0, cae: true }));
+  every('goteaDentro', corre && op.seco ? 8 : 0, dt, () => spawn(P.gotas, { x: 0, y: CUELLO - 0.3, z: 0, v: 0, cae: false }));
+  for (const p of P.gotas) if (p.on) { p.v -= 60 * dt; p.y += p.v * dt; p.m.position.set(p.x, p.y, p.z);
+    if (p.y <= (p.cae ? superficie : PUNTA)) { kill(p); if (p.cae) salpicar(0, superficie + 0.1, 0, 2); } }
+  for (const p of P.salpica) if (p.on) { p.v -= 60 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.v * dt; p.m.position.set(p.x, p.y, p.z); if (p.y <= 0.1) kill(p); }
+  // --- piseta
+  const s = parts.piseta.group, meta = BLANCOS[op.chorro?.destino ?? op.ultimo ?? 'papel'], suelo = new V3(...EQUIPO.home.piseta);
+  s.position.lerpVectors(suelo, meta.de.clone().sub(piseta.boquilla), op.w); s.position.y += Math.sin(op.w * Math.PI) * 5;
+  piseta.agua.scale.y = Math.max(0.01, 8.5 * (0.2 + 0.8 * op.agua / 60));
+  every('chorro', op.chorro && op.w > 0.96 ? 55 : 0, dt, () => spawn(P.agua, { t: 0, de: meta.de, a: meta.a() }));
+  for (const p of P.agua) if (p.on) { p.t += dt * 2.8; if (p.t >= 1) { kill(p); continue; } p.m.position.set(p.de.x + (p.a.x - p.de.x) * p.t, p.de.y + (p.a.y - p.de.y) * p.t ** 2, p.de.z + (p.a.z - p.de.z) * p.t); }
+}
+
+/* ---- Acciones ---- */
+function usarPiseta(destino, mL, moja = false) {
+  if (op.chorro || op.hecho) return false;
+  if (op.agua < mL - 0.01) { toast('La piseta se quedó sin agua.', 'warn'); return false; }
+  op.chorro = { destino, queda: mL, moja }; op.ultimo = destino; pintarOperar(); return true;
+}
+const humedecer = () => { if (!op.mojado && !op.empezo) usarPiseta('papel', 3, true); };
+const puedeLavar = () => op.empezo && op.Vv < 0.01 && !op.verter && !op.chorro && !op.hecho;
+function enjuagar() { if (puedeLavar() && op.u < 0.05 && usarPiseta('vaso', 10)) { op.enjuagues++; op.pegada *= 0.12; } }
+function lavar() {
+  if (!puedeLavar()) return;
+  if (!escurrido()) return toast('Espera a que escurra: el lavado limpia mejor con el papel casi vacío.', 'warn');
+  if (usarPiseta('papel', 10)) op.lavados++;
+}
+function verter(v) {
+  if (op.hecho || (v && op.Vv < 0.01)) return;
+  if (v && op.chorro) return toast('Espera a que termine la piseta.', 'warn');
+  if (v) op.empezo = true;
+  op.verter = v; pintarOperar();
+}
+function tocar(control) {
+  if (op.hecho) return;
+  if (control === 'mezcla') { if (op.Vv < 0.01) toast('El vaso ya está vacío. Enjuágalo con la piseta.'); else verter(op.verter ? 0 : 1); }
+  else if (control === 'colector') { op.toca = !op.toca; pintarOperar(); }
+  else if (!op.empezo) humedecer(); else if (op.Vv > 0.01) toast('Primero termina de verter la mezcla.', 'warn'); else if (op.arenaV > 0.5) enjuagar(); else lavar();
+}
+function revisar() {
+  if (!terminado()) return;
+  op.hecho = { arena: op.arenaF / G_ARENA, vaso: op.arenaV, azul: enPapel(), perdido: op.perdido, turbio: op.arenaC > 0.02 }; pintarOperar();
+}
+
+/* ---- Panel ---- */
+function estado() {
+  const h = nivel();
+  if (op.hecho) return ['', 'Filtración terminada. Compara tu resultado abajo.'];
+  if (op.fuga > 0.3) return ['warn', 'El líquido pasó el borde del papel: baja por detrás, sin filtrar, y arrastra arena. Deja de verter.'];
+  if (op.chorro?.destino === 'vaso') return ['', 'El agua arrastra la arena que quedó pegada en el vaso.'];
+  if (op.chorro) return ['', op.chorro.moja ? 'El papel húmedo se pega al vidrio y expulsa el aire.' : 'El agua se mezcla con el líquido azul que retiene la arena y lo empuja hacia el vaso.'];
+  if (op.fluye && h > H_MAXIMA) return ['warn', 'Ya pasaste el nivel recomendado, 1 cm bajo el borde del papel. Detente y espera a que baje.'];
+  if (op.fluye && !op.varilla) return ['warn', 'Sin la varilla, el chorro cae desde alto: salpica y remueve la arena.'];
+  if (op.fluye) return ['', 'El líquido baja por la varilla hasta el papel. La disolución azul pasa y la arena se queda.'];
+  if (!op.empezo && !op.mojado) return ['', 'Empieza por humedecer el papel para que se pegue al embudo: toca la piseta o usa el botón.'];
+  if (!op.empezo) return ['ok', 'El papel quedó pegado al vidrio. Ahora vierte con chorro fino, por la varilla: toca el vaso azul o usa el botón.'];
+  if (op.Vv > 0.01) return ['', op.q > 0.5 ? 'Espera a que baje el nivel y vierte la siguiente porción.' : 'Puedes verter otra porción.'];
+  if (!escurrido()) return ['', op.seco ? 'Escurre despacio: hay aire detrás del papel y el vástago no se llena.' : 'Escurriendo. El vástago lleno ayuda a jalar el líquido.'];
+  if (op.arenaV > 0.5) return ['', 'Quedó arena pegada en el vaso. Enjuágalo con la piseta y vierte esa agua en el papel.'];
+  if (enPapel() > 0.06) return ['', 'La arena todavía está azul: retiene disolución. Lávala con una porción pequeña de agua.'];
+  return ['ok', 'La arena quedó limpia y ya no gotea. Revisa el filtrado.'];
+}
+function resultados() {
+  const r = op.hecho, fila = (t, v, bien) => `<tr><td>${t}</td><td class="n ${bien ? 'tag-ok' : 'tag-warn'}">${v}</td></tr>`, notas = [];
+  if (r.turbio) notas.push('El filtrado salió turbio porque el nivel pasó el borde del papel. En el laboratorio lo filtrarías otra vez con un papel nuevo.');
+  if (op.seco) notas.push('No humedeciste el papel: quedó aire detrás y todo escurrió más lento.');
+  if (op.sinVarilla > 0.5) notas.push(`Verter sin varilla salpicó ${fmt(op.sinVarilla)} mL.`);
+  if (op.alCentro > 0.5) notas.push(`La punta del vástago no tocaba la pared: las gotas salpicaron ${fmt(op.alCentro)} mL.`);
+  if (r.vaso > 0.5) notas.push(`En el vaso quedaron ${fmt(r.vaso)} g de arena. Faltó enjuagarlo.`);
+  if (r.azul > 0.06) notas.push('La arena todavía retiene sulfato de cobre. Faltaron lavados.');
+  return `<div class="block"><h4>Resultado</h4><table class="res"><tbody>
+      ${fila('Aspecto del filtrado', r.turbio ? 'Azul y turbio' : 'Azul y transparente', !r.turbio)}
+      ${fila('Arena recogida en el papel', fmt(r.arena * 100, 0) + ' %', r.arena > 0.96)}
+      ${fila('Azul que retiene la arena', fmt(r.azul * 100, 0) + ' %', r.azul <= 0.06)}
+      ${fila('Líquido perdido', fmt(r.perdido) + ' mL', r.perdido < 0.5)}</tbody></table></div>
+    ${notas.length ? notas.map(n => `<p class="tag-warn">${n}</p>`).join('') : '<p class="tag-ok">Separación limpia: toda la arena en el papel y el filtrado transparente.</p>'}
+    <div class="block"><h4>¿Por qué el filtrado sigue azul?</h4><p>Porque filtrar separa sólidos, no lo que está disuelto. Los iones de cobre y sulfato miden menos de un nanómetro y pasan por los poros del papel, que son miles de veces más grandes. Para recuperar la sal hay que evaporar el agua y dejar que cristalice.</p></div>
+    <p class="note">El filtrado tiene cobre: va al recipiente de residuos de metales, no al desagüe.</p>`;
+}
+const claveDe = () => [estado().join(), terminado(), op.verter, op.mojado, op.empezo, op.toca, op.varilla, op.Vv < 0.01, op.u < 0.05, !!op.chorro, escurrido(), !!op.hecho].join('|');
+function pintarSiCambia() {
+  if (claveDe() !== op.clave) pintarOperar();
+  const h = nivel();
+  setMeter('mNivel', h / H_PAPEL); $('#mNivel')?.classList.toggle('pasado', h > H_MAXIMA);
+  setTxt('vNivel', h > H_PAPEL - 0.02 ? 'pasa el borde' : h > H_MAXIMA ? 'demasiado alto' : `${fmt(Math.max(0, H_PAPEL - h))} cm bajo el borde`);
+  setMeter('mVaso', op.Vv / V_INICIAL); setTxt('vVaso', `${fmt(op.Vv, 0)} mL`); setTxt('vCol', `${fmt(op.Vc, 0)} mL`);
+  setMeter('mAzul', op.arenaF > 0.1 ? enPapel() : 0); setTxt('vAzul', op.arenaF > 0.1 ? `${fmt(enPapel() * 100, 0)} %` : 'aún no hay arena');
+}
+function pintarOperar() {
+  const [tono, msg] = estado(), fin = !!op.hecho, lava = puedeLavar();
+  pintarPanel(`<div class="block"><h4>Modo operar</h4><h2>Separa la arena</h2></div>
+    <div class="state ${tono}">${msg}</div>
+    <div class="ctl"><h4>1 · Prepara</h4>
+      <button class="btn" id="bMojar" ${op.mojado || op.empezo || op.chorro ? 'disabled' : ''}>${op.mojado ? 'Papel húmedo ✓' : 'Humedecer el papel'}</button>
+      <span class="note">Punta del vástago en el vaso colector</span>${seg('Punta del vástago', ['Toca la pared', 'Al centro'], op.toca ? 0 : 1, 'toca', fin)}
+      <span class="note">Varilla de vidrio</span>${seg('Varilla de vidrio', ['Con varilla', 'Sin varilla'], op.varilla ? 0 : 1, 'varilla', fin || op.verter > 0)}</div>
+    <div class="ctl"><h4>2 · Vierte la mezcla</h4>${seg('Verter', ['Detener', 'Chorro fino', 'Chorro grueso'], op.verter, 'verter', fin || op.Vv < 0.01)}</div>
+    <div class="meters">
+      <div class="mrow"><span>Nivel en el papel · <b id="vNivel"></b></span><div class="meter"><i class="o" id="mNivel"></i><i class="tope" style="left:${(H_MAXIMA / H_PAPEL * 100).toFixed(1)}%"></i></div></div>
+      <div class="mrow"><span>Queda en el vaso · <span id="vVaso"></span> · filtrado: <span id="vCol"></span></span><div class="meter"><i class="o" id="mVaso"></i></div></div>
+      <div class="mrow"><span>Azul que retiene la arena · <span id="vAzul"></span></span><div class="meter"><i class="o" id="mAzul"></i></div></div>
+    </div>
+    <div class="ctl"><h4>3 · Enjuaga y lava</h4><div class="acciones">
+      <button class="btn" id="bEnjuagar" ${lava && op.u < 0.05 ? '' : 'disabled'}>Enjuagar el vaso</button>
+      <button class="btn" id="bLavar" ${lava ? '' : 'disabled'}>Lavar la arena</button></div>
+      <span class="note">Se habilita cuando el vaso queda vacío. Cada porción es de 10 mL.</span></div>
+    ${fin ? resultados() : `<div class="ctl"><button class="btn primary" id="bRevisar" ${terminado() ? '' : 'disabled'}>Revisar el filtrado</button></div>`}
+    <div class="acciones"><button class="btn" id="bCerca">Ver el papel de cerca</button><button class="btn" id="bReiniciar">Reiniciar</button></div>
+    <p class="note">El tiempo está acelerado: en el laboratorio, 100 mL tardan varios minutos. La marca de la barra es el nivel recomendado, 1 cm bajo el borde del papel.</p>`);
+  alPulsar('#bMojar', humedecer); alPulsar('#bEnjuagar', enjuagar); alPulsar('#bLavar', lavar); alPulsar('#bRevisar', revisar);
+  alPulsar('[data-toca]', b => { op.toca = b.dataset.toca === '0'; pintarOperar(); });
+  alPulsar('[data-varilla]', b => { op.varilla = b.dataset.varilla === '0'; parts.varilla.group.visible = op.varilla; pintarOperar(); });
+  alPulsar('[data-verter]', b => verter(+b.dataset.verter));
+  alPulsar('#bCerca', () => flyTo({ target: [0, 17, 0], zoom: 6, theta: 0.42, phi: 0.72 }));
+  alPulsar('#bReiniciar', () => { reiniciar(); pintarOperar(); });
+  op.clave = claveDe();
+}
+
+reiniciar();
+iniciar(EQUIPO, { entrar() { reiniciar(); pintarOperar(); }, salir: reiniciar, tocar, actualizar });
+</script>
+</html>

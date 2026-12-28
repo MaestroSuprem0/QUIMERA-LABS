@@ -31,6 +31,16 @@ export const universos = [
     particula: 'burbujas',
     icono: '<path d="M10 2h5v13h-5zM10 13H7V7H5v9h5M12.5 15v1"/><circle cx="12.5" cy="19" r="3"/>',
   },
+  {
+    id: 'filtracion',
+    nombre: 'Filtración por gravedad',
+    ruta: 'filtracion/',
+    aprendes: 'Doblas el papel, viertes por la varilla y separas la arena de una disolución azul sin que el filtrado salga turbio.',
+    dificultad: 1,
+    colores: { claro: '#EFF8FF', fondo: '#9FD0F5', acento: '#1E88D6', oscuro: '#0B4A7D' },
+    particula: 'gotas',
+    icono: '<path d="M4 3h16l-6.5 8v5l-3 2v-7zM12 20v1"/>',
+  },
 ];
 
 const $ = id => document.getElementById(id);
